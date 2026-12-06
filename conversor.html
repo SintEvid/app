@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor para Metanálise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&family=Red+Hat+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE work: ferramenta clínica de bancada, precisa e calma
+   IDEA folha de extração de dados de uma revisão: campos, conta feita, referência
+   PICTURE o resultado grande e a curva normal estimada com os dados informados marcados
+   COLOUR branco, faixa azul-oxford #0b1f4b, magenta #e0115f para o resultado; noite #070f26
+   TYPE Red Hat Display 800 + Red Hat Text
+   LAYOUT faixa-título com abas; entradas à esquerda, resultado e curva à direita; no celular empilha com barra fixa do resultado */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e8ecf7);--mut:light-dark(#4a5778,#a4afcc);--pan:light-dark(#f2f4fa,#0e1a3c);--line:light-dark(#d5dbea,#26345e);--navy:#0b1f4b;--mag:light-dark(#d10f58,#ff4f8f);--fld:light-dark(#fff,#0a1430);--soft:light-dark(#fde3ed,#3a0f24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.band{padding-block:clamp(24px,3.5vw,52px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin-inline:auto}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#fff;padding-bottom:0}
+.top h1{font-size:clamp(32px,4.6vw,52px);font-weight:800;max-width:16ch}
+.top p{color:#c9d3ee;max-width:62ch;margin:14px 0 0}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px 40px}
+.opts{display:flex;gap:14px;flex-wrap:wrap}
+.opts label{display:grid;gap:4px;font-size:13px;color:#c9d3ee}
+.opts select{background:#13295e;border:1px solid #3a5194;border-radius:8px;padding:8px 10px;min-height:44px;color:#fff;font-size:16px}
+.tabs{display:flex;gap:4px;margin-top:clamp(22px,3vw,36px);overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;color:#c9d3ee;text-decoration:none;padding:12px 18px 14px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px;display:flex;align-items:center;gap:8px}
+.tabs a:hover{color:#fff;background:#13295e}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs b{font-family:"Red Hat Display";font-weight:800;color:var(--mag)}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <div class="hd">
+   <div>
+    <h1>Conversor de dados para metanálise</h1>
+    <p>Leve desfechos contínuos para média e desvio-padrão, o formato que o RevMan, o R (meta, metafor) e o Stata pedem. Fórmulas do Cochrane Handbook e de Wan, Luo e Shi, com a conta mostrada passo a passo.</p>
+   </div>
+   <div class="opts">
+    <label for="o_dec">Casas decimais<select id="o_dec"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label for="o_sep">Separador decimal<select id="o_sep"><option value="," selected>vírgula (12,5)</option><option value=".">ponto (12.5)</option></select></label>
+   </div>
+  </div>
+  <nav class="tabs" aria-label="Conversões">
+   <a href="#mediana" data-t="mediana"><b>1</b>Mediana e IIQ → média e DP</a>
+   <a href="#ic" data-t="ic"><b>2</b>IC → DP</a>
+   <a href="#ep" data-t="ep"><b>3</b>Erro-padrão → DP</a>
+   <a href="#mudanca" data-t="mudanca"><b>4</b>DP da mudança</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+.pane{display:none}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+.inp{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,2.4vw,28px)}
+.inp h2{font-size:24px;font-weight:700}
+.inp .lead{color:var(--mut);margin:8px 0 18px;font-size:15px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px 14px;margin-bottom:14px}
+.f label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.f label span{font-weight:400;color:var(--mut);font-size:13px}
+input[type=text],.inp select,textarea{width:100%;background:var(--fld);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+input[type=text]:hover,textarea:hover{border-color:var(--mut)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.seg button{border:1px solid var(--line);background:var(--fld);border-radius:999px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.btn{border:1px solid var(--line);background:var(--fld);border-radius:8px;padding:9px 14px;min-height:44px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--mag);color:#fff;border-color:var(--mag)}
+.note{font-size:14px;color:var(--mut);margin:14px 0 0}
+.hide{display:none!important}
+</style>
+<style>
+.out{display:grid;gap:18px}
+.big{display:flex;flex-wrap:wrap;gap:8px 36px;align-items:flex-end}
+.big div{display:grid}
+.big small{font-size:14px;color:var(--mut);font-weight:600}
+.big strong{font-family:"Red Hat Display";font-weight:800;font-size:clamp(44px,6.4vw,76px);line-height:1;letter-spacing:-.03em;color:var(--mag);font-variant-numeric:tabular-nums;white-space:nowrap}
+.big div+div strong{color:var(--ink)}
+.err{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:15px}
+.fig{position:relative;min-height:250px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:13px "Red Hat Text",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.bars{display:grid;gap:8px;border-top:2px solid var(--ink);padding-top:14px}
+.bar{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:18px;background:var(--line);border-radius:3px}
+.bar.hl i{background:var(--mag)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.steps h3{font-size:18px;margin-bottom:8px}
+.steps ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.steps code{font:14px/1.5 "Red Hat Mono",monospace;overflow-wrap:anywhere;background:var(--pan);padding:1px 5px;border-radius:4px}
+.warn{border-left:4px solid var(--mag);padding:4px 0 4px 14px;font-size:15px;margin:0}
+.sbar{display:none}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.bar{grid-template-columns:7em minmax(0,1fr) 5em}
+.sbar{display:flex;position:sticky;bottom:0;z-index:5;background:var(--navy);color:#fff;padding:10px max(5vw,16px);gap:18px;font-weight:600;font-variant-numeric:tabular-nums;justify-content:center}
+.sbar b{color:#ff8ab3}}
+</style>
+<main class="band"><div class="wrap">
+
+<section class="pane" id="p-mediana" data-t="mediana">
+ <div class="grid">
+  <form class="inp" data-k="mediana" autocomplete="off">
+   <h2>Mediana com IIQ e/ou amplitude</h2>
+   <p class="lead">Preencha o n, a mediana e o que o estudo relatar: quartis (Q1 e Q3), mínimo e máximo, ou os cinco. O cenário é escolhido sozinho.</p>
+   <div class="f">
+    <label for="m_n">Tamanho amostral (n)<input type="text" inputmode="decimal" id="m_n" value="48"></label>
+    <label for="m_med">Mediana<input type="text" inputmode="decimal" id="m_med" value="12"></label>
+   </div>
+   <div class="f">
+    <label for="m_q1">Q1 <span>25º percentil</span><input type="text" inputmode="decimal" id="m_q1" value="8"></label>
+    <label for="m_q3">Q3 <span>75º percentil</span><input type="text" inputmode="decimal" id="m_q3" value="17,5"></label>
+   </div>
+   <div class="f">
+    <label for="m_min">Mínimo<input type="text" inputmode="decimal" id="m_min" placeholder="opcional"></label>
+    <label for="m_max">Máximo<input type="text" inputmode="decimal" id="m_max" placeholder="opcional"></label>
+   </div>
+   <div class="row"><button type="button" class="btn" data-clear>Limpar</button><button type="button" class="btn" data-ex>Exemplo</button></div>
+   <p class="note">Se o estudo der o IIQ como um único número (ex.: “IIQ 9,5”), use Q1 = 0 e Q3 = 9,5: o DP sai igual; a média, não.</p>
+  </form>
+  <div class="out" id="o-mediana"></div>
+ </div>
+</section>
+
+<section class="pane" id="p-ic" data-t="ic">
+ <div class="grid">
+  <form class="inp" data-k="ic" autocomplete="off">
+   <h2>Intervalo de confiança para DP</h2>
+   <p class="lead">Use quando o estudo relata a média com IC em vez do DP, ou só o IC da diferença entre grupos.</p>
+   <div class="seg" role="group" aria-label="Tipo de IC" data-mode="ic_mode">
+    <button type="button" data-v="um" aria-pressed="true">IC da média de um grupo</button>
+    <button type="button" data-v="dif" aria-pressed="false">IC da diferença entre dois grupos</button>
+   </div>
+   <div class="f">
+    <label for="ic_lvl">Nível<select id="ic_lvl"><option value="0.90">90%</option><option value="0.95" selected>95%</option><option value="0.99">99%</option></select></label>
+    <label for="ic_dist">Distribuição<select id="ic_dist"><option value="t" selected>t de Student</option><option value="z">Normal (z)</option></select></label>
+   </div>
+   <div class="f" data-show="um">
+    <label for="ic_n">Tamanho amostral (n)<input type="text" inputmode="decimal" id="ic_n" value="25"></label>
+   </div>
+   <div class="f hide" data-show="dif">
+    <label for="ic_n1">n do grupo 1<input type="text" inputmode="decimal" id="ic_n1" value="30"></label>
+    <label for="ic_n2">n do grupo 2<input type="text" inputmode="decimal" id="ic_n2" value="28"></label>
+   </div>
+   <div class="f">
+    <label for="ic_ll">Limite inferior<input type="text" inputmode="decimal" id="ic_ll" value="18,2"></label>
+    <label for="ic_ul">Limite superior<input type="text" inputmode="decimal" id="ic_ul" value="24,6"></label>
+   </div>
+   <div class="row"><button type="button" class="btn" data-clear>Limpar</button><button type="button" class="btn" data-ex>Exemplo</button></div>
+   <p class="note">Com t, a conta fica correta também em amostras pequenas; o Handbook recomenda t quando n &lt; 60. Com n grande, t e z dão quase o mesmo.</p>
+  </form>
+  <div class="out" id="o-ic"></div>
+ </div>
+</section>
+
+<section class="pane" id="p-ep" data-t="ep">
+ <div class="grid">
+  <form class="inp" data-k="ep" autocomplete="off">
+   <h2>Erro-padrão (EP) para DP</h2>
+   <p class="lead">Muitos artigos escrevem “média ± EP” ou “SEM”. O EP encolhe com o n; o DP, não. Trocar um pelo outro dá pesos errados na metanálise.</p>
+   <div class="seg" role="group" aria-label="Tipo de erro-padrão" data-mode="ep_mode">
+    <button type="button" data-v="um" aria-pressed="true">EP da média</button>
+    <button type="button" data-v="dif" aria-pressed="false">EP da diferença</button>
+    <button type="button" data-v="p" aria-pressed="false">Valor p ou t</button>
+   </div>
+   <div class="f" data-show="um">
+    <label for="ep_n">Tamanho amostral (n)<input type="text" inputmode="decimal" id="ep_n" value="40"></label>
+    <label for="ep_se">Erro-padrão<input type="text" inputmode="decimal" id="ep_se" value="1,8"></label>
+   </div>
+   <div class="f hide" data-show="dif p">
+    <label for="ep_n1">n do grupo 1<input type="text" inputmode="decimal" id="ep_n1" value="30"></label>
+    <label for="ep_n2">n do grupo 2<input type="text" inputmode="decimal" id="ep_n2" value="28"></label>
+   </div>
+   <div class="f hide" data-show="dif">
+    <label for="ep_sed">EP da diferença<input type="text" inputmode="decimal" id="ep_sed" value="2,1"></label>
+   </div>
+   <div class="f hide" data-show="p">
+    <label for="ep_md">Diferença de médias<input type="text" inputmode="decimal" id="ep_md" value="-4,3"></label>
+    <label for="ep_p">Valor p <span>exato, bicaudal</span><input type="text" inputmode="decimal" id="ep_p" value="0,032"></label>
+    <label for="ep_t">ou estatística t<input type="text" inputmode="decimal" id="ep_t" placeholder="opcional"></label>
+   </div>
+   <div class="row"><button type="button" class="btn" data-clear>Limpar</button><button type="button" class="btn" data-ex>Exemplo</button></div>
+   <p class="note">Valor p só serve se for exato (p = 0,032). “p &lt; 0,05” não permite a conta. Se t for informado, ele tem prioridade sobre p.</p>
+  </form>
+  <div class="out" id="o-ep"></div>
+ </div>
+</section>
+
+<section class="pane" id="p-mudanca" data-t="mudanca">
+ <div class="grid">
+  <form class="inp" data-k="mudanca" autocomplete="off">
+   <h2>DP da mudança (pós menos pré)</h2>
+   <p class="lead">Para metanalisar a mudança em relação à linha de base quando o estudo só relata os DPs do início e do fim. Exige uma correlação (r) entre as medidas.</p>
+   <div class="seg" role="group" aria-label="O que calcular" data-mode="mu_mode">
+    <button type="button" data-v="sd" aria-pressed="true">Calcular DP da mudança</button>
+    <button type="button" data-v="r" aria-pressed="false">Estimar r de um estudo</button>
+   </div>
+   <div class="f">
+    <label for="mu_sdb">DP basal<input type="text" inputmode="decimal" id="mu_sdb" value="8,4"></label>
+    <label for="mu_sdf">DP final<input type="text" inputmode="decimal" id="mu_sdf" value="9,1"></label>
+   </div>
+   <div class="f" data-show="sd">
+    <label for="mu_r">Correlação r<input type="text" inputmode="decimal" id="mu_r" value="0,5"></label>
+   </div>
+   <div class="f hide" data-show="r">
+    <label for="mu_sdc">DP da mudança relatado<input type="text" inputmode="decimal" id="mu_sdc" value="6,2"></label>
+   </div>
+   <div class="f">
+    <label for="mu_mb">Média basal <span>opcional</span><input type="text" inputmode="decimal" id="mu_mb" value="62,0"></label>
+    <label for="mu_mf">Média final <span>opcional</span><input type="text" inputmode="decimal" id="mu_mf" value="55,7"></label>
+   </div>
+   <div class="row"><button type="button" class="btn" data-clear>Limpar</button><button type="button" class="btn" data-ex>Exemplo</button></div>
+   <p class="note">O r costuma vir de um estudo da própria revisão que relata os três DPs (use “Estimar r”). Sem isso, r = 0,5 é uma escolha comum; faça análise de sensibilidade.</p>
+  </form>
+  <div class="out" id="o-mudanca"></div>
+ </div>
+</section>
+
+</div></main>
+<div class="sbar" id="sbar" aria-live="polite"></div>
+
+<style>
+.lote{background:var(--pan);border-top:1px solid var(--line)}
+.lote h2{font-size:clamp(26px,3vw,34px);font-weight:700}
+.lote .g2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);margin-top:18px}
+.lote p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+textarea{min-height:200px;font:14px/1.5 "Red Hat Mono",monospace;resize:vertical}
+.cols{font:14px "Red Hat Mono",monospace;background:var(--fld);border:1px dashed var(--line);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere;margin:10px 0}
+.scroll{overflow-x:auto;background:var(--fld);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mut);background:var(--pan)}
+th:first-child,td:first-child{text-align:left}
+td.w{text-align:left;white-space:normal;color:var(--mut);min-width:14em}
+td .x{color:var(--mag);font-weight:600}
+.empty{padding:22px;color:var(--mut)}
+@media(max-width:760px){.lote .g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}}
+</style>
+<section class="band lote" id="lote">
+ <div class="wrap">
+  <h2>Vários estudos de uma vez</h2>
+  <p>Cole linhas da sua planilha de extração (Excel, Google Planilhas, LibreOffice). Separe colunas por tabulação ou ponto e vírgula; deixe células vazias quando o dado faltar. A conversão segue a aba aberta acima, com as mesmas opções.</p>
+  <div class="g2">
+   <div>
+    <label for="b_in" style="font-weight:600">Dados colados</label>
+    <div class="cols" id="b_cols"></div>
+    <textarea id="b_in" spellcheck="false"></textarea>
+    <div class="row"><button type="button" class="btn" id="b_ex">Carregar exemplo</button><button type="button" class="btn" id="b_clr">Limpar</button></div>
+   </div>
+   <div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 10px">
+     <strong id="b_sum">Resultado</strong>
+     <button type="button" class="btn pri" id="b_copy">Copiar tabela</button>
+    </div>
+    <div class="scroll" id="b_out"></div>
+    <p class="note" id="b_msg">A tabela copiada usa o separador decimal escolhido e cola direto na planilha.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<style>
+.refs{background:var(--navy);color:#dfe5f5}
+.refs h2{font-size:26px;color:#fff}
+.refs .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:24px 40px;margin-top:18px}
+.refs h3{font-size:17px;color:#fff;margin-bottom:6px}
+.refs p,.refs li{font-size:15px;margin:0}
+.refs ol{padding-left:1.2em;margin:0;display:grid;gap:8px}
+.refs a{color:#ff8ab3}
+.refs em{color:#fff;font-style:normal;font-weight:600}
+</style>
+<footer class="band refs">
+ <div class="wrap">
+  <h2>Métodos e limites</h2>
+  <div class="g3">
+   <div>
+    <h3>Mediana → média e DP</h3>
+    <p>Média: Luo et al. (2018), com pesos que dependem de n. DP: Wan et al. (2014) para quartis ou amplitude; Shi et al. (2020) quando há os cinco números. Todos supõem dados aproximadamente normais. Se a mediana está longe do centro do IIQ, os dados podem ser assimétricos: considere analisar à parte, transformar em log, ou testar com o método de Shi et al. (2023).</p>
+   </div>
+   <div>
+    <h3>IC, EP e mudança</h3>
+    <p>Fórmulas da seção 6.5.2 do Cochrane Handbook. No IC e no EP da diferença, supõe-se o mesmo DP nos dois grupos. O DP da mudança depende da correlação entre pré e pós; r imputado deve ser declarado no protocolo e testado em análise de sensibilidade.</p>
+   </div>
+   <div>
+    <h3>Referências</h3>
+    <ol>
+     <li>Higgins JPT, Li T, Deeks JJ (eds). <em>Chapter 6: Choosing effect measures and computing estimates of effect.</em> Cochrane Handbook for Systematic Reviews of Interventions. <a href="https://training.cochrane.org/handbook/current/chapter-06">training.cochrane.org</a></li>
+     <li>Wan X, Wang W, Liu J, Tong T. BMC Med Res Methodol. 2014;14:135.</li>
+     <li>Luo D, Wan X, Liu J, Tong T. Stat Methods Med Res. 2018;27(6):1785–805.</li>
+     <li>Shi J, Luo D, Weng H, et al. Res Synth Methods. 2020;11(5):641–54.</li>
+    </ol>
+   </div>
+  </div>
+  <p style="margin-top:26px;color:#a9b5d6;font-size:14px">Os números que aparecem ao abrir são exemplos. Nada é enviado: as contas rodam no seu navegador.</p>
+ </div>
+</footer>
+
+<script>
+{
+/* ---------- estatística ---------- */
+const LC=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
+function lgamma(x){if(x<0.5)return Math.log(Math.PI/Math.sin(Math.PI*x))-lgamma(1-x);x-=1;let a=LC[0];const t=x+7.5;for(let i=1;i<9;i++)a+=LC[i]/(x+i);return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a)}
+function betacf(a,b,x){const F=1e-300;const qab=a+b,qap=a+1,qam=a-1;let c=1,d=1-qab*x/qap;if(Math.abs(d)<F)d=F;d=1/d;let h=d;for(let m=1;m<=300;m++){const m2=2*m;let aa=m*(b-m)*x/((qam+m2)*(a+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;h*=d*c;aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));d=1+aa*d;if(Math.abs(d)<F)d=F;c=1+aa/c;if(Math.abs(c)<F)c=F;d=1/d;const del=d*c;h*=del;if(Math.abs(del-1)<3e-15)break}return h}
+function ibeta(x,a,b){if(x<=0)return 0;if(x>=1)return 1;const bt=Math.exp(lgamma(a+b)-lgamma(a)-lgamma(b)+a*Math.log(x)+b*Math.log(1-x));return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b}
+function tcdf(t,v){const p=0.5*ibeta(v/(v+t*t),v/2,0.5);return t>0?1-p:p}
+const A=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00],B=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01],C=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00],D=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+function zinv(p){const pl=0.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((C[0]*q+C[1])*q+C[2])*q+C[3])*q+C[4])*q+C[5])/((((D[0]*q+D[1])*q+D[2])*q+D[3])*q+1)}if(p<=1-pl){q=p-0.5;r=q*q;return(((((A[0]*r+A[1])*r+A[2])*r+A[3])*r+A[4])*r+A[5])*q/(((((B[0]*r+B[1])*r+B[2])*r+B[3])*r+B[4])*r+1)}q=Math.sqrt(-2*Math.log(1-p));return-(((((C[0]*q+C[1])*q+C[2])*q+C[3])*q+C[4])*q+C[5])/((((D[0]*q+D[1])*q+D[2])*q+D[3])*q+1)}
+function tinv(p,v){if(v>1e5)return zinv(p);let lo=-1e4,hi=1e4;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(tcdf(m,v)<p)lo=m;else hi=m}return(lo+hi)/2}
+window.__stat={zinv,tinv,tcdf};
+
+/* ---------- formatação ---------- */
+const $=id=>document.getElementById(id);
+const st={dec:2,sep:',',tab:'mediana',mode:{ic_mode:'um',ep_mode:'um',mu_mode:'sd'}};
+function num(s){if(s==null)return NaN;s=String(s).trim().replace(/\s/g,'').replace(/^−/,'-');if(s==='')return NaN;if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(',','.');const v=Number(s);return Number.isFinite(v)?v:NaN}
+const has=v=>Number.isFinite(v);
+function f(x,d){if(!has(x))return'—';const s=x.toFixed(d??st.dec);return(st.sep===','?s.replace('.',','):s).replace(/^-/,'−')}
+function fr(x){return f(x,Math.max(st.dec,3))}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cd=s=>'<code>'+s+'</code>';
+
+/* ---------- conversões (puras) ---------- */
+const K={
+mediana:{
+ keys:['n','min','q1','med','q3','max'],labels:['n','Mínimo','Q1','Mediana','Q3','Máximo'],
+ run(v){
+  const {n,min,q1,med,q3,max}=v;
+  if(!has(n)||n<3)return{err:'Informe o tamanho amostral (n ≥ 3).'};
+  if(!has(med))return{err:'Informe a mediana.'};
+  const hI=has(q1)&&has(q3),hR=has(min)&&has(max);
+  if(!hI&&!hR)return{err:'Informe Q1 e Q3, ou mínimo e máximo, ou os quatro.'};
+  if(hI&&!(q1<=med&&med<=q3&&q1<q3))return{err:'Os quartis precisam seguir Q1 ≤ mediana ≤ Q3.'};
+  if(hR&&!(min<=med&&med<=max&&min<max))return{err:'Precisa valer mínimo ≤ mediana ≤ máximo.'};
+  if(hI&&hR&&!(min<=q1&&q3<=max))return{err:'Os quartis precisam ficar entre o mínimo e o máximo.'};
+  const xi=2*zinv((n-0.375)/(n+0.25)),eta=2*zinv((0.75*n-0.125)/(n+0.25));
+  let mean,sd,sc;const steps=[],warn=[];
+  if(hI&&hR){sc='S3: mínimo, Q1, mediana, Q3, máximo';
+   const w1=2.2/(2.2+n**0.75),w2=0.7-0.72/n**0.55;mean=w1*(min+max)/2+w2*(q1+q3)/2+(1-w1-w2)*med;
+   const w3=1/(1+0.07*n**0.6);sd=w3*(max-min)/xi+(1-w3)*(q3-q1)/eta;
+   steps.push('Pesos da média (Luo 2018): '+cd('w₁ = 2,2/(2,2 + n^0,75) = '+fr(w1))+' e '+cd('w₂ = 0,7 − 0,72/n^0,55 = '+fr(w2)),
+    'Média = '+cd('w₁·(mín+máx)/2 + w₂·(Q1+Q3)/2 + (1−w₁−w₂)·mediana = '+f(mean)),
+    'Constantes (Wan 2014): '+cd('ξ = 2·Φ⁻¹((n−0,375)/(n+0,25)) = '+fr(xi))+' e '+cd('η = 2·Φ⁻¹((0,75n−0,125)/(n+0,25)) = '+fr(eta)),
+    'Peso do DP (Shi 2020): '+cd('w = 1/(1 + 0,07·n^0,6) = '+fr(w3)),
+    'DP = '+cd('w·(máx−mín)/ξ + (1−w)·(Q3−Q1)/η = '+f(sd)));
+  }else if(hI){sc='S2: Q1, mediana, Q3';
+   const w=0.7+0.39/n;mean=w*(q1+q3)/2+(1-w)*med;sd=(q3-q1)/eta;
+   steps.push('Peso da média (Luo 2018): '+cd('w = 0,7 + 0,39/n = '+fr(w)),
+    'Média = '+cd('w·(Q1+Q3)/2 + (1−w)·mediana = '+f(mean)),
+    'Constante (Wan 2014): '+cd('η = 2·Φ⁻¹((0,75n−0,125)/(n+0,25)) = '+fr(eta)),
+    'DP = '+cd('(Q3 − Q1)/η = '+f(q3-q1)+'/'+fr(eta)+' = '+f(sd)));
+   if(n>=100)steps.push('Conferência: a regra rápida IIQ/1,35 daria '+cd(f((q3-q1)/1.35))+'.');
+  }else{sc='S1: mínimo, mediana, máximo';
+   const w=4/(4+n**0.75);mean=w*(min+max)/2+(1-w)*med;sd=(max-min)/xi;
+   steps.push('Peso da média (Luo 2018): '+cd('w = 4/(4 + n^0,75) = '+fr(w)),
+    'Média = '+cd('w·(mín+máx)/2 + (1−w)·mediana = '+f(mean)),
+    'Constante (Wan 2014): '+cd('ξ = 2·Φ⁻¹((n−0,375)/(n+0,25)) = '+fr(xi)),
+    'DP = '+cd('(máx − mín)/ξ = '+f(max-min)+'/'+fr(xi)+' = '+f(sd)));
+   warn.push('Só com a amplitude a estimativa do DP é mais instável, pois depende de dois valores extremos.');
+  }
+  let sk=NaN;
+  if(hI){sk=(q1+q3-2*med)/(q3-q1)}else{sk=(min+max-2*med)/(max-min)}
+  if(Math.abs(sk)>=0.3)warn.push('A mediana está deslocada no intervalo (assimetria de Bowley '+f(sk)+'). Os métodos supõem normalidade; com dados assimétricos a média pode ficar enviesada. Considere a nota sobre assimetria abaixo.');
+  if(n<15)warn.push('Com n pequeno, as estimativas ficam bem incertas.');
+  const marks=[];if(hR){marks.push(['mín',min],['máx',max])}if(hI){marks.push(['Q1',q1],['Q3',q3])}marks.push(['mediana',med]);
+  return{big:[['Média estimada',mean],['DP estimado',sd]],sub:sc,steps,warn,curve:{mean,sd,marks},out:[mean,sd],outL:['Média','DP'],note:sc.slice(0,2)};
+ }},
+ic:{
+ get keys(){return st.mode.ic_mode==='um'?['n','ll','ul']:['n1','n2','ll','ul']},
+ get labels(){return st.mode.ic_mode==='um'?['n','Limite inf.','Limite sup.']:['n grupo 1','n grupo 2','Limite inf.','Limite sup.']},
+ run(v){
+  const lvl=Number($('ic_lvl').value),dz=$('ic_dist').value==='z',{ll,ul}=v,p=1-(1-lvl)/2;
+  if(!has(ll)||!has(ul))return{err:'Informe os dois limites do intervalo.'};
+  if(ul<=ll)return{err:'O limite superior precisa ser maior que o inferior.'};
+  const L=Math.round(lvl*100)+'%',steps=[],warn=[];
+  if(st.mode.ic_mode==='um'){
+   const {n}=v;if(!has(n)||n<2)return{err:'Informe o tamanho amostral (n ≥ 2).'};
+   const df=n-1,q=dz?zinv(p):tinv(p,df),se=(ul-ll)/(2*q),sd=se*Math.sqrt(n),mean=(ll+ul)/2;
+   steps.push((dz?'Valor crítico z para '+L+': ':'Valor crítico t com '+df+' graus de liberdade ('+L+'): ')+cd(fr(q)),
+    'Erro-padrão = '+cd('(sup − inf)/(2 × '+fr(q)+') = '+f(se)),
+    'DP = '+cd('EP × √n = '+f(se)+' × √'+n+' = '+f(sd)),
+    'Média = ponto médio do IC = '+cd(f(mean)));
+   if(dz&&n<60)warn.push('Com n < 60 o Handbook sugere usar t. Com z o DP sai subestimado.');
+   return{big:[['Média',mean],['DP',sd]],sub:'IC '+L+' de um grupo',steps,warn,curve:{mean,sd,marks:[['inf',ll],['sup',ul]]},out:[mean,sd],outL:['Média','DP']};
+  }
+  const {n1,n2}=v;if(!has(n1)||!has(n2)||n1<2||n2<2)return{err:'Informe o n dos dois grupos.'};
+  const df=n1+n2-2,q=dz?zinv(p):tinv(p,df),se=(ul-ll)/(2*q),k=Math.sqrt(1/n1+1/n2),sd=se/k,md=(ll+ul)/2;
+  steps.push((dz?'Valor crítico z para '+L+': ':'Valor crítico t com '+df+' graus de liberdade ('+L+'): ')+cd(fr(q)),
+   'EP da diferença = '+cd('(sup − inf)/(2 × '+fr(q)+') = '+f(se)),
+   'DP (em cada grupo) = '+cd('EP/√(1/n₁ + 1/n₂) = '+f(se)+'/'+fr(k)+' = '+f(sd)),
+   'Diferença de médias = ponto médio = '+cd(f(md)));
+  warn.push('Supõe o mesmo DP nos dois grupos; use o valor para ambos.');
+  return{big:[['Diferença de médias',md],['DP por grupo',sd]],sub:'IC '+L+' da diferença',steps,warn,bars:[['EP da diferença',se],['DP por grupo',sd,1]],out:[md,se,sd],outL:['Dif. médias','EP','DP']};
+ }},
+ep:{
+ get keys(){const m=st.mode.ep_mode;return m==='um'?['n','se']:m==='dif'?['n1','n2','sed']:['n1','n2','md','p','t']},
+ get labels(){const m=st.mode.ep_mode;return m==='um'?['n','EP']:m==='dif'?['n grupo 1','n grupo 2','EP dif.']:['n grupo 1','n grupo 2','Dif. médias','p','t']},
+ run(v){
+  const m=st.mode.ep_mode,steps=[],warn=[];
+  if(m==='um'){const {n,se}=v;if(!has(n)||n<2)return{err:'Informe o tamanho amostral (n ≥ 2).'};if(!has(se)||se<=0)return{err:'Informe um erro-padrão positivo.'};
+   const sd=se*Math.sqrt(n);steps.push('DP = '+cd('EP × √n = '+f(se)+' × √'+n+' = '+f(se)+' × '+fr(Math.sqrt(n))+' = '+f(sd)));
+   return{big:[['DP',sd]],sub:'EP da média de um grupo',steps,warn,bars:[['Erro-padrão',se],['DP',sd,1]],out:[sd],outL:['DP']}}
+  const {n1,n2}=v;if(!has(n1)||!has(n2)||n1<2||n2<2)return{err:'Informe o n dos dois grupos.'};
+  const k=Math.sqrt(1/n1+1/n2),df=n1+n2-2;let se;
+  if(m==='dif'){se=v.sed;if(!has(se)||se<=0)return{err:'Informe o EP da diferença.'}}
+  else{const {md,p,t}=v;if(!has(md)||md===0)return{err:'Informe a diferença de médias (diferente de zero).'};
+   let tt=t;if(has(tt)){tt=Math.abs(tt);steps.push('Estatística t informada: '+cd(fr(tt)))}
+   else{if(!has(p)||p<=0||p>=1)return{err:'Informe um valor p exato entre 0 e 1, ou a estatística t.'};tt=tinv(1-p/2,df);steps.push('t correspondente a p = '+fr(p)+' com '+df+' graus de liberdade: '+cd(fr(tt)))}
+   if(tt===0)return{err:'t igual a zero não permite a conta.'};
+   se=Math.abs(md)/tt;steps.push('EP da diferença = '+cd('|dif. médias|/t = '+f(Math.abs(md))+'/'+fr(tt)+' = '+f(se)));
+   if(has(p)&&p>0.5)warn.push('p alto produz t pequeno e DP muito instável; confira o valor.');}
+  const sd=se/k;steps.push('DP (em cada grupo) = '+cd('EP/√(1/n₁ + 1/n₂) = '+f(se)+'/'+fr(k)+' = '+f(sd)));
+  warn.push('Supõe o mesmo DP nos dois grupos; use o valor para ambos.');
+  return{big:[['DP por grupo',sd]],sub:m==='dif'?'EP da diferença':'A partir de p ou t',steps,warn,bars:[['EP da diferença',se],['DP por grupo',sd,1]],out:[se,sd],outL:['EP','DP']};
+ }},
+mudanca:{
+ get keys(){return st.mode.mu_mode==='sd'?['sdb','sdf','r']:['sdb','sdf','sdc']},
+ get labels(){return st.mode.mu_mode==='sd'?['DP basal','DP final','r']:['DP basal','DP final','DP mudança']},
+ run(v){
+  const {sdb,sdf,mb,mf}=v,steps=[],warn=[];
+  if(!has(sdb)||!has(sdf)||sdb<=0||sdf<=0)return{err:'Informe os DPs basal e final (positivos).'};
+  const mc=has(mb)&&has(mf)?mf-mb:NaN;
+  if(st.mode.mu_mode==='r'){const {sdc}=v;if(!has(sdc)||sdc<=0)return{err:'Informe o DP da mudança relatado.'};
+   const r=(sdb**2+sdf**2-sdc**2)/(2*sdb*sdf);
+   steps.push('r = '+cd('(DPb² + DPf² − DPmud²)/(2·DPb·DPf)'),'= '+cd('('+f(sdb**2)+' + '+f(sdf**2)+' − '+f(sdc**2)+')/(2 × '+f(sdb)+' × '+f(sdf)+') = '+fr(r)));
+   if(r>1||r<-1)warn.push('O r saiu fora de −1 a 1: os DPs relatados são incoerentes entre si. Confira a extração.');
+   else if(r<0)warn.push('r negativo é raro em medidas repetidas; confira se o DP da mudança está correto.');
+   warn.push('Se vários estudos permitirem este cálculo, use a média ou a faixa dos r para imputar nos demais.');
+   return{big:[['Correlação r',r,3]],sub:'r estimado a partir de um estudo',steps,warn,out:[r],outL:['r']};}
+  const {r}=v;if(!has(r)||r<-1||r>1)return{err:'Informe r entre −1 e 1.'};
+  const sd=Math.sqrt(sdb**2+sdf**2-2*r*sdb*sdf);
+  steps.push('DP da mudança = '+cd('√(DPb² + DPf² − 2·r·DPb·DPf)'),'= '+cd('√('+f(sdb**2)+' + '+f(sdf**2)+' − 2 × '+fr(r)+' × '+f(sdb)+' × '+f(sdf)+') = '+f(sd)));
+  if(has(mc))steps.push('Média da mudança = '+cd('final − basal = '+f(mf)+' − '+f(mb)+' = '+f(mc)));
+  if(r<0.3)warn.push('Com r baixo o DP da mudança fica maior que os DPs originais: a análise de mudança perde a vantagem sobre a de valores finais.');
+  const bars=[0.2,0.3,0.5,0.7,0.8].map(x=>['r = '+f(x,1),Math.sqrt(Math.max(0,sdb**2+sdf**2-2*x*sdb*sdf)),Math.abs(x-r)<1e-9?1:0]);
+  if(!bars.some(b=>b[2]))bars.push(['r = '+fr(r)+' (seu)',sd,1]);bars.sort((a,b)=>b[1]-a[1]);
+  const big=[['DP da mudança',sd]];if(has(mc))big.unshift(['Média da mudança',mc]);
+  return{big,sub:'r = '+fr(r),steps,warn,bars,barsT:'Sensibilidade ao r',out:has(mc)?[mc,sd]:[sd],outL:has(mc)?['Média mud.','DP mud.']:['DP mud.']};
+ }}
+};
+
+/* ---------- leitura dos formulários ---------- */
+const pre={mediana:'m_',ic:'ic_',ep:'ep_',mudanca:'mu_'};
+const extra={mediana:['n','min','q1','med','q3','max'],ic:['n','n1','n2','ll','ul'],ep:['n','se','n1','n2','sed','md','p','t'],mudanca:['sdb','sdf','r','sdc','mb','mf']};
+function read(t){const o={};for(const k of extra[t]){const el=$(pre[t]+k);o[k]=el?num(el.value):NaN}return o}
+
+/* ---------- curva ---------- */
+function curve(fig,c){
+ const s=fig.querySelector('svg');
+ const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const {mean,sd,marks}=c;let lo=mean-3.6*sd,hi=mean+3.6*sd;for(const m of marks){lo=Math.min(lo,m[1]);hi=Math.max(hi,m[1])}const pad=(hi-lo)*0.04;lo-=pad;hi+=pad;
+  const mt=58,mb=34,X=x=>16+(x-lo)/(hi-lo)*(W-32),pk=H-mb-mt,Y=y=>H-mb-y*pk;
+  const pdf=x=>Math.exp(-((x-mean)**2)/(2*sd*sd));let d='',band='';const N=160;
+  for(let i=0;i<=N;i++){const x=lo+(hi-lo)*i/N;d+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(pdf(x)).toFixed(1)}
+  for(let i=0;i<=60;i++){const x=mean-sd+2*sd*i/60;band+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(pdf(x)).toFixed(1)}
+  band+='L'+X(mean+sd)+' '+Y(0)+'L'+X(mean-sd)+' '+Y(0)+'Z';
+  let g='<path d="'+d+'L'+X(hi)+' '+Y(0)+'L'+X(lo)+' '+Y(0)+'Z" fill="var(--pan)"/>';
+  g+='<path d="'+band+'" fill="var(--mag)" opacity=".16"/><path d="'+d+'" fill="none" stroke="var(--ink)" stroke-width="2"/>';
+  g+='<line x1="'+X(mean)+'" x2="'+X(mean)+'" y1="'+Y(1)+'" y2="'+Y(0)+'" stroke="var(--mag)" stroke-width="2.5"/>';
+  g+='<line x1="16" x2="'+(W-16)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--ink)"/>';
+  const sm=W<520;const lab=[...marks].sort((a,b)=>a[1]-b[1]);let last=-1e9,row=0;
+  lab.forEach(m=>{const x=X(m[1]);row=x-last<(sm?46:58)?(row+1)%2:0;last=x;const yy=row?32:14;
+   g+='<line x1="'+x+'" x2="'+x+'" y1="'+(yy+6)+'" y2="'+Y(0)+'" stroke="var(--mut)" stroke-dasharray="3 3"/><circle cx="'+x+'" cy="'+Y(0)+'" r="4" fill="var(--ink)"/>';
+   g+='<text x="'+x+'" y="'+(yy+2)+'" text-anchor="middle">'+esc(m[0])+'</text>'});
+  g+='<text x="'+X(mean)+'" y="'+(H-12)+'" text-anchor="middle" style="font-weight:600;fill:var(--mag)">média '+f(mean)+'</text>';
+  if(!sm){g+='<text x="'+X(mean+sd)+'" y="'+(H-12)+'" text-anchor="middle" style="fill:var(--mut)">+1 DP</text><text x="'+X(mean-sd)+'" y="'+(H-12)+'" text-anchor="middle" style="fill:var(--mut)">−1 DP</text>'}
+  s.innerHTML=g};
+ if(fig._ro)fig._ro.disconnect();const ro=new ResizeObserver(draw);ro.observe(s);fig._ro=ro;draw();
+}
+
+/* ---------- render ---------- */
+function render(t){
+ const o=$('o-'+t),r=K[t].run(read(t));
+ if(r.err){o.innerHTML='<div class="err">'+esc(r.err)+'</div>';if(t===st.tab)$('sbar').textContent='Faltam dados';return}
+ let h='<div class="big">'+r.big.map(b=>'<div><small>'+b[0]+'</small><strong>'+f(b[1],b[2]??st.dec)+'</strong></div>').join('')+'</div>';
+ h+='<div class="row" style="margin:0;align-items:center"><span style="color:var(--mut);font-size:14px">'+esc(r.sub)+'</span><button type="button" class="btn" id="cp-'+t+'" style="margin-left:auto">Copiar valores</button></div>';
+ if(r.curve)h+='<div class="fig" role="img" aria-label="Curva normal estimada com os valores informados marcados"><svg></svg></div>';
+ if(r.bars){const mx=Math.max(...r.bars.map(b=>b[1]));h+='<div class="bars">'+(r.barsT?'<strong style="font-size:15px">'+r.barsT+'</strong>':'')+r.bars.map(b=>'<div class="bar'+(b[2]?' hl':'')+'"><span>'+b[0]+'</span><i style="width:'+(100*b[1]/mx).toFixed(1)+'%"></i><span>'+f(b[1])+'</span></div>').join('')+'</div>'}
+ h+='<div class="steps"><h3>Passo a passo</h3><ol>'+r.steps.map(s=>'<li>'+s+'</li>').join('')+'</ol></div>';
+ h+=r.warn.map(w=>'<p class="warn">'+esc(w)+'</p>').join('');
+ o.innerHTML=h;
+ if(r.curve)curve(o.querySelector('.fig'),r.curve);
+ $('cp-'+t).onclick=e=>copy(r.big.map(b=>f(b[1],b[2]??st.dec)).join('\t'),e.currentTarget);
+ if(t===st.tab)$('sbar').innerHTML=r.big.map(b=>esc(b[0])+' <b>'+f(b[1],b[2]??st.dec)+'</b>').join(' · ');
+}
+function copy(txt,btn){const old=btn.textContent;const ok=()=>{btn.textContent='Copiado';setTimeout(()=>btn.textContent=old,1400)};
+ try{navigator.clipboard.writeText(txt).then(ok,()=>fallback(txt)&&ok())}catch(e){if(fallback(txt))ok()}}
+function fallback(txt){const ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();let r=false;try{r=document.execCommand('copy')}catch(e){}ta.remove();return r}
+
+/* ---------- lote ---------- */
+const BEX={
+ mediana:['Silva 2019\t48\t\t8\t12\t17,5\t','Costa 2020\t120\t2\t\t9,5\t\t31','Oliveira 2021\t64\t1\t6\t10\t15\t40','Souza 2022\t33\t\t11\t13\t14\t'],
+ ic:{um:['Lima 2018\t25\t18,2\t24,6','Rocha 2020\t80\t20,1\t23,3','Alves 2021\t14\t15\t27'],dif:['Lima 2018\t30\t28\t-7,9\t-1,1','Rocha 2020\t52\t50\t-5,0\t0,6']},
+ ep:{um:['Melo 2017\t40\t1,8','Nunes 2019\t22\t2,4','Dias 2022\t150\t0,9'],dif:['Melo 2017\t30\t28\t2,1','Nunes 2019\t45\t44\t1,6'],p:['Melo 2017\t30\t28\t-4,3\t0,032\t','Nunes 2019\t45\t44\t3,1\t\t2,4']},
+ mudanca:{sd:['Pereira 2018\t8,4\t9,1\t0,5','Gomes 2020\t10,2\t11,0\t0,5','Ramos 2021\t7,5\t7,9\t0,7'],r:['Pereira 2018\t8,4\t9,1\t6,2','Gomes 2020\t10,2\t11,0\t9,0']}
+};
+const bkey=()=>st.tab==='mediana'?'mediana':st.tab+'.'+st.mode[{ic:'ic_mode',ep:'ep_mode',mudanca:'mu_mode'}[st.tab]];
+const bdata={};let bres=[];
+function bex(){const m=st.mode[{ic:'ic_mode',ep:'ep_mode',mudanca:'mu_mode'}[st.tab]];const e=st.tab==='mediana'?BEX.mediana:BEX[st.tab][m];return e.join('\n')}
+function batch(){
+ const t=st.tab,k=K[t],keys=k.keys;
+ $('b_cols').textContent='Colunas: estudo · '+k.labels.join(' · ');
+ const lines=$('b_in').value.split(/\r?\n/).filter(l=>l.trim());bdata[bkey()]=$('b_in').value;
+ if(!lines.length){$('b_out').innerHTML='<div class="empty">Cole linhas à esquerda ou carregue o exemplo.</div>';$('b_sum').textContent='Resultado';bres=[];return}
+ let L=null;bres=[];
+ const rows=lines.map((l,i)=>{const c=l.includes('\t')?l.split('\t'):l.includes(';')?l.split(';'):l.trim().split(/\s{2,}|\s+/);
+  let id=c[0],vals=c.slice(1);if(has(num(id))&&c.length===keys.length){id='Estudo '+(i+1);vals=c}
+  const v={};keys.forEach((kk,j)=>v[kk]=num(vals[j]));
+  if(t==='mudanca'){v.mb=NaN;v.mf=NaN}
+  const r=k.run(v);if(!r.err&&!L)L=r.outL;bres.push([id,r]);return[id,r]});
+ L=L||['Resultado'];const ok=rows.filter(r=>!r[1].err).length;
+ $('b_sum').textContent=ok+' de '+rows.length+' convertidos';
+ $('b_out').innerHTML='<table class="stack"><thead><tr><th>Estudo</th>'+L.map(x=>'<th>'+x+'</th>').join('')+'<th style="text-align:left">Observação</th></tr></thead><tbody>'+rows.map(([id,r])=>'<tr><td>'+esc(id)+'</td>'+(r.err?L.map(()=>'<td>—</td>').join('')+'<td class="w"><span class="x">'+esc(r.err)+'</span></td>':r.out.map((x,j)=>'<td>'+f(x,L[j]==='r'?3:st.dec)+'</td>').join('')+'<td class="w">'+esc((r.note?r.note+'. ':'')+(r.warn.length&&!/mesmo DP|Se vários/.test(r.warn[0])?r.warn[0]:''))+'</td>')+'</tr>').join('')+'</tbody></table>';
+ $('b_copy').onclick=e=>copy(['Estudo\t'+L.join('\t')].concat(bres.map(([id,r])=>id+'\t'+(r.err?L.map(()=>'').join('\t'):r.out.map((x,j)=>f(x,L[j]==='r'?3:st.dec)).join('\t')))).join('\n'),e.currentTarget);
+}
+function loadBatch(){const k=bkey();$('b_in').value=bdata[k]??bex();batch()}
+
+/* ---------- eventos ---------- */
+const EX={};
+document.querySelectorAll('form.inp').forEach(fm=>{const t=fm.dataset.k;EX[t]={};fm.querySelectorAll('input').forEach(i=>EX[t][i.id]=i.value);
+ fm.addEventListener('input',()=>render(t));fm.addEventListener('change',()=>{render(t);if(t===st.tab)batch()});fm.addEventListener('submit',e=>e.preventDefault());
+ fm.querySelector('[data-clear]').onclick=()=>{fm.querySelectorAll('input').forEach(i=>i.value='');render(t)};
+ fm.querySelector('[data-ex]').onclick=()=>{fm.querySelectorAll('input').forEach(i=>i.value=EX[t][i.id]);render(t)};
+ fm.querySelectorAll('[data-mode]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{const m=g.dataset.mode;st.mode[m]=b.dataset.v;
+  g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+  fm.querySelectorAll('[data-show]').forEach(el=>el.classList.toggle('hide',!el.dataset.show.split(' ').includes(b.dataset.v)));render(t);loadBatch()}))});
+function show(t){if(!K[t])t='mediana';st.tab=t;
+ document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.t===t));
+ document.querySelectorAll('.tabs a').forEach(a=>a.dataset.t===t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+ render(t);loadBatch()}
+document.querySelectorAll('.tabs a').forEach(a=>a.onclick=e=>{e.preventDefault();try{history.replaceState(null,'','#'+a.dataset.t)}catch(_){location.hash=a.dataset.t}show(a.dataset.t)});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+const opt=()=>{st.dec=Number($('o_dec').value);st.sep=$('o_sep').value;try{localStorage.setItem('cvm-opt',JSON.stringify([st.dec,st.sep]))}catch(e){}Object.keys(K).forEach(render);batch()};
+$('o_dec').onchange=opt;$('o_sep').onchange=opt;
+try{const s=JSON.parse(localStorage.getItem('cvm-opt')||'null');if(s){$('o_dec').value=String(s[0]);$('o_sep').value=s[1];st.dec=s[0];st.sep=s[1]}}catch(e){}
+$('b_in').addEventListener('input',batch);
+$('b_ex').onclick=()=>{$('b_in').value=bex();batch()};
+$('b_clr').onclick=()=>{$('b_in').value='';batch()};
+window.__K=K;window.__st=st;
+Object.keys(K).forEach(render);
+show(location.hash.slice(1)||'mediana');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AMSTAR-2</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5b6475;--bd:#d9dde7;--ac:#1f3864;--acx:#fff;
+--ok:#c6efce;--mid:#e2efda;--low:#ffd966;--crit:#f8696b;--inc:#d9d9d9;--okt:#14532d;--part:#ffeb9c;--no:#ffc7ce}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b2030;--tx:#e8ebf3;--mu:#9aa3b5;--bd:#2f3649;--ac:#8fb0ff;--acx:#0d1424;
+--ok:#1e4d2b;--mid:#2b4a2a;--low:#6b5a14;--crit:#7a2328;--inc:#3a3f4d;--okt:#c9f1d3;--part:#6b5a14;--no:#6b2a30}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b2030;--tx:#e8ebf3;--mu:#9aa3b5;--bd:#2f3649;--ac:#8fb0ff;--acx:#0d1424;
+--ok:#1e4d2b;--mid:#2b4a2a;--low:#6b5a14;--crit:#7a2328;--inc:#3a3f4d;--okt:#c9f1d3;--part:#6b5a14;--no:#6b2a30}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:820px;margin:0 auto;padding:16px 14px 150px}
+h1{font-size:21px;margin:6px 0 2px;color:var(--ac)} h2{font-size:17px;margin:26px 0 8px;color:var(--ac)}
+.sub{color:var(--mu);font-size:13px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:10px 0}
+label{font-size:13px;color:var(--mu);display:block;margin:8px 0 3px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:56px;resize:vertical}
+.top{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.n{font-weight:700;color:var(--ac);min-width:26px}
+.q{flex:1}
+.badge{font-size:11px;font-weight:700;background:var(--crit);color:#fff;padding:2px 7px;border-radius:99px;white-space:nowrap}
+details{margin-top:6px;font-size:13px;color:var(--mu)} summary{cursor:pointer}
+select.s-Sim{background:var(--ok)} select.s-P{background:var(--part)} select.s-Nao{background:var(--no)} select.s-NA{background:var(--inc)}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+.bar>div{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{padding:6px 12px;border-radius:99px;font-weight:700;font-size:15px}
+.st{font-size:13px;color:var(--mu)}
+.p-Alta{background:var(--ok);color:var(--okt)}.p-Moderada{background:var(--mid);color:var(--okt)}.p-Baixa{background:var(--low)}
+.p-Criticamente{background:var(--crit);color:#fff}.p-Incompleto{background:var(--inc)}
+button{font:inherit;font-weight:600;padding:8px 13px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:var(--acx);cursor:pointer}
+button.g{background:transparent;color:var(--ac)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.interp{font-size:13px;color:var(--mu);font-style:italic;margin-top:4px}
+.tw{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--bd);padding:7px 6px;text-align:left} th{color:var(--mu);font-size:12px}
+.cfg label{display:flex;gap:8px;align-items:center;color:var(--tx);font-size:14px;margin:6px 0}
+.cfg input{width:auto}
+.crits{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:2px 10px}
+.tabs{display:flex;gap:8px;margin:8px 0 12px;flex-wrap:wrap}
+.pub{background:#fff;color:#000;padding:12px;border-radius:8px;font-family:"Times New Roman",Times,serif;font-size:13px;min-width:min-content}
+.pub table{border-collapse:collapse;width:100%}
+</style>
+</head>
+<body>
+<main>
+<h1>AMSTAR-2</h1>
+<p class="sub">Avalie a confiança nos resultados de revisões sistemáticas. Baseado em Shea et al., BMJ 2017;358:j4008. Ferramenta de apoio: não substitui o guia oficial nem o julgamento dos avaliadores.</p>
+
+<div class="tabs"><button id="t1">Avaliação</button><button id="t2" class="g">Tabela para artigo</button></div>
+<div id="tabA">
+<div class="card">
+<label for="ref">Revisão avaliada (referência)</label><input type="text" id="ref" placeholder="Ex.: Silva et al., 2023">
+<label for="av">Avaliador(es)</label><input type="text" id="av" placeholder="Ex.: A.B. e C.D.">
+<details class="cfg"><summary>Configurações (itens críticos e “Sim parcial”)</summary>
+<label><input type="checkbox" id="pc"> Contar “Sim parcial” em item crítico como falha</label>
+<label><input type="checkbox" id="pn"> Contar “Sim parcial” em item não crítico como falha</label>
+<div class="st">Itens críticos (padrão AMSTAR-2: 2, 4, 7, 9, 11, 13, 15):</div>
+<div class="crits" id="crits"></div></details>
+</div>
+
+<div id="items"></div>
+
+<div class="row"><button id="save">Salvar no painel</button><button class="g" id="clear">Limpar avaliação</button></div>
+
+<h2>Painel de revisões</h2>
+<div class="card"><div class="tw"><table><thead><tr><th>Revisão</th><th>Crít.</th><th>Não crít.</th><th>Confiança</th><th></th></tr></thead><tbody id="pb"></tbody></table></div>
+<p class="st" id="sum"></p>
+<div class="row"><button class="g" id="csv">Gerar CSV para copiar</button><button class="g" id="empty">Esvaziar painel</button></div>
+<textarea id="csvbox" readonly style="display:none;margin-top:10px;min-height:110px" aria-label="CSV do painel"></textarea>
+<p class="st">Os dados ficam apenas neste navegador. Cole o CSV em uma planilha (separador: ponto e vírgula).</p></div>
+
+<h2>Regras de classificação</h2>
+<div class="card st">
+<b>Alta:</b> nenhuma falha crítica e no máximo uma não crítica.<br>
+<b>Moderada:</b> nenhuma falha crítica e mais de uma não crítica.<br>
+<b>Baixa:</b> uma falha crítica.<br>
+<b>Criticamente baixa:</b> mais de uma falha crítica.<br>
+“Falha” = resposta “Não”. “Não aplicável” nunca conta. Não some pontos: os itens têm pesos diferentes. Nos itens 11, 12 e 15, use “Não aplicável” se não houve metanálise.
+</div>
+</div>
+<div id="tabB" style="display:none">
+<h2>Tabela para publicação</h2>
+<p class="sub">Gerada automaticamente a partir do painel (use “Salvar no painel” na aba Avaliação). Formato de três linhas, como em periódicos.</p>
+<div class="card"><label for="ptitle">Título da tabela</label><input type="text" id="ptitle" value="Avaliação da confiança nos resultados das revisões sistemáticas incluídas, segundo o AMSTAR-2">
+<div class="cfg"><label><input type="checkbox" id="pcolor"> Colorir as respostas (por padrão, tabela sem cores)</label></div>
+<div class="row"><button id="pcopy">Copiar tabela</button></div><p class="st" id="pmsg"></p></div>
+<div class="tw"><div id="pubwrap" class="pub"></div></div>
+</div>
+</main>
+
+<div class="bar"><div>
+<span class="pill p-Incompleto" id="conf">Incompleto</span>
+<span class="st" id="cnt"></span>
+<span class="st" id="int" style="flex-basis:100%"></span>
+</div></div>
+
+<script>
+var ITEMS=[
+["A pergunta e os critérios de inclusão contêm os componentes do PICO?","Sim: População, Intervenção, Comparador e Desfecho descritos."],
+["Os métodos foram estabelecidos antes da revisão (protocolo/registro) e os desvios foram justificados?","Sim parcial: protocolo com pergunta, busca, critérios e avaliação de risco de viés. Sim: + plano de metanálise/heterogeneidade e justificativa de desvios."],
+["Os autores explicaram a seleção dos desenhos de estudo incluídos?","Sim: explicação da escolha de ECR, não randomizados ou ambos."],
+["Os autores usaram uma estratégia de busca abrangente?","Sim parcial: ≥2 bases, termos descritos, restrições justificadas. Sim: + busca em referências, registros de ensaios, especialistas, literatura cinzenta e busca ≤24 meses antes da conclusão."],
+["A seleção dos estudos foi feita em duplicata?","Sim: dois revisores, ou concordância ≥80% numa amostra."],
+["A extração dos dados foi feita em duplicata?","Sim: dois revisores, ou concordância numa amostra."],
+["Foi fornecida a lista de estudos excluídos (leitura completa) com justificativa?","Sim parcial: lista dos excluídos. Sim: + justificativa de cada exclusão."],
+["Os estudos incluídos foram descritos com detalhe adequado?","Sim parcial: população, intervenção, comparador, desfechos, desenho. Sim: + contexto e seguimento."],
+["Foi usada técnica satisfatória para avaliar o risco de viés dos estudos individuais?","Sim parcial: ECR (ocultação de alocação, cegamento); não randomizados (confusão, seleção). Sim: + sequência de randomização/medida do desfecho e relato seletivo."],
+["Foram relatadas as fontes de financiamento dos estudos incluídos?","Sim: fontes relatadas (ou declarado que os estudos não as informaram)."],
+["Se houve metanálise, os métodos estatísticos foram adequados?","Sim: combinação justificada, modelo/ponderação adequados, heterogeneidade considerada. Na metanálise em rede, considere também transitividade e inconsistência."],
+["Se houve metanálise, foi avaliado o impacto do risco de viés nos resultados?","Sim: só ECR de baixo risco ou análise de sensibilidade/subgrupo por risco de viés."],
+["O risco de viés foi considerado na interpretação e discussão dos resultados?","Sim: só estudos de baixo risco, ou discussão do possível impacto."],
+["A heterogeneidade foi explicada e discutida satisfatoriamente?","Sim: ausente ou explorada e discutida."],
+["Se houve síntese quantitativa, o viés de publicação foi investigado e discutido?","Sim: teste gráfico/estatístico (funil, Egger) e discussão do impacto. Com poucos estudos, avalie se a ausência foi justificada e o risco discutido."],
+["Foram relatados conflitos de interesse, incluindo o financiamento da própria revisão?","Sim: conflitos declarados e financiamento da revisão informado."]];
+var OPT=["","Sim","Sim parcial","Não","Não aplicável"];
+var st={crit:[2,4,7,9,11,13,15],pc:false,pn:false,ans:[],just:[],ref:"",av:"",panel:[]};
+function load(){try{var s=localStorage.getItem("amstar2");if(s){var o=JSON.parse(s);for(var k in o)st[k]=o[k];}}catch(e){}}
+function persist(){try{localStorage.setItem("amstar2",JSON.stringify(st));}catch(e){}}
+function $(i){return document.getElementById(i);}
+function cls(v){return v==="Sim"?"s-Sim":v==="Sim parcial"?"s-P":v==="Não"?"s-Nao":v==="Não aplicável"?"s-NA":"";}
+function calc(ans,s){var c=0,n=0,filled=0;
+ for(var i=0;i<16;i++){var v=ans[i]||"";if(v)filled++;var isC=s.crit.indexOf(i+1)>-1;
+  var f=v==="Não"||(v==="Sim parcial"&&(isC?s.pc:s.pn));if(f){if(isC)c++;else n++;}}
+ var lvl=filled<16?"Incompleto":c>1?"Criticamente baixa":c===1?"Baixa":n>1?"Moderada":"Alta";
+ return {c:c,n:n,filled:filled,lvl:lvl};}
+var INT={"Alta":"Fornece um resumo preciso e abrangente dos resultados dos estudos disponíveis.",
+"Moderada":"Pode fornecer um resumo preciso dos resultados, com mais de uma fragilidade não crítica.",
+"Baixa":"Possui uma falha crítica e pode não fornecer um resumo preciso e abrangente.",
+"Criticamente baixa":"Possui mais de uma falha crítica; não deve ser usada como resumo preciso da evidência.",
+"Incompleto":"Responda os 16 itens (use Não aplicável quando cabível)."};
+function pclass(l){return "p-"+l.split(" ")[0];}
+function render(){var r=calc(st.ans,st);
+ $("conf").textContent=r.lvl;$("conf").className="pill "+pclass(r.lvl);
+ $("cnt").textContent="Falhas críticas: "+r.c+" · não críticas: "+r.n+" · respondidos: "+r.filled+"/16";
+ $("int").textContent=INT[r.lvl];
+ for(var i=0;i<16;i++){var s=$("s"+i);s.className=cls(s.value);$("b"+i).style.display=st.crit.indexOf(i+1)>-1?"":"none";}
+ var pb=$("pb"),h="",tot={};
+ st.panel.forEach(function(p,i){var x=calc(p.ans,p);tot[x.lvl]=(tot[x.lvl]||0)+1;
+  h+="<tr><td></td><td>"+x.c+"</td><td>"+x.n+"</td><td><span class='pill "+pclass(x.lvl)+"' style='font-size:12px;padding:3px 9px'>"+x.lvl+"</span></td><td><button class='g' data-d='"+i+"' style='padding:3px 8px'>×</button></td></tr>";});
+ pb.innerHTML=h||"<tr><td colspan=5 class='st'>Nenhuma revisão salva ainda.</td></tr>";
+ var rows=pb.querySelectorAll("tr");st.panel.forEach(function(p,i){rows[i].cells[0].textContent=p.ref||"(sem nome)";});
+ var t=[];["Alta","Moderada","Baixa","Criticamente baixa","Incompleto"].forEach(function(k){if(tot[k])t.push(k+": "+tot[k]);});
+ $("sum").textContent=st.panel.length?"Resumo — "+t.join(" · "):"";
+ renderPub();persist();}
+var SHORT=["PICO","Protocolo","Desenhos de estudo","Busca","Seleção em duplicata","Extração em duplicata","Estudos excluídos","Descrição dos estudos","Risco de viés","Financiamento dos estudos","Métodos estatísticos","Impacto do risco de viés","Risco de viés na discussão","Heterogeneidade","Viés de publicação","Conflitos de interesse"];
+var AB={"Sim":"S","Sim parcial":"SP","Não":"N","Não aplicável":"NA","":"–"};
+var BG={"S":"#c6efce","SP":"#ffeb9c","N":"#ffc7ce","NA":"#eeeeee"};
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function renderPub(){var w=$("pubwrap");if(!w)return;
+ if(!st.panel.length){w.innerHTML="<p style='margin:0'>Nenhuma revisão no painel. Avalie uma revisão e use “Salvar no painel”.</p>";return;}
+ var col=$("pcolor").checked,T="border-top:1.5px solid #000;",B="border-bottom:1px solid #000;",B2="border-bottom:1.5px solid #000;",P="padding:4px 5px;";
+ var h="<p style='margin:0 0 6px'><b>Tabela 1.</b> "+esc($("ptitle").value)+"</p><table style='border-collapse:collapse;width:100%;font-family:inherit;font-size:inherit'><thead><tr><th style='"+T+B+P+"text-align:left'>Revisão</th>";
+ for(var i=0;i<16;i++)h+="<th style='"+T+B+P+"text-align:center'>"+(i+1)+(st.crit.indexOf(i+1)>-1?"*":"")+"</th>";
+ h+="<th style='"+T+B+P+"text-align:left'>Confiança geral</th></tr></thead><tbody>";
+ st.panel.forEach(function(p,k){var x=calc(p.ans,p),last=k===st.panel.length-1,b=last?B2:"";
+  h+="<tr><td style='"+b+P+"text-align:left'>"+esc(p.ref||"(sem nome)")+"</td>";
+  for(var i=0;i<16;i++){var a=AB[p.ans[i]||""];h+="<td style='"+b+P+"text-align:center;"+(col&&BG[a]?"background:"+BG[a]+";":"")+"'>"+a+"</td>";}
+  h+="<td style='"+b+P+"text-align:left'>"+x.lvl+"</td></tr>";});
+ h+="</tbody></table><p style='font-size:11px;margin:6px 0 0'>S: sim; SP: sim parcial; N: não; NA: não aplicável; –: sem resposta. *Domínio crítico. Itens: "+SHORT.map(function(s,i){return (i+1)+", "+s;}).join("; ")+". Confiança geral: alta (nenhuma falha crítica e no máximo uma não crítica); moderada (nenhuma falha crítica e mais de uma não crítica); baixa (uma falha crítica); criticamente baixa (mais de uma falha crítica). Instrumento: Shea et al., BMJ 2017;358:j4008.</p>";
+ w.innerHTML=h;}
+function tab(n){$("tabA").style.display=n==1?"":"none";$("tabB").style.display=n==2?"":"none";document.querySelector(".bar").style.display=n==1?"":"none";$("t1").className=n==1?"":"g";$("t2").className=n==2?"":"g";window.scrollTo(0,0);if(n==2)renderPub();}
+function build(){var d=$("items"),h="";
+ ITEMS.forEach(function(it,i){h+="<div class='card'><div class='top'><span class='n'>"+(i+1)+"</span><span class='q'>"+it[0]+"</span><span class='badge' id='b"+i+"'>CRÍTICO</span></div>"+
+ "<details><summary>Critério</summary>"+it[1]+"</details>"+
+ "<label for='s"+i+"'>Resposta</label><select id='s"+i+"'>"+OPT.map(function(o){return "<option value='"+o+"'>"+(o||"Selecione…")+"</option>";}).join("")+"</select>"+
+ "<label for='j"+i+"'>Justificativa (opcional)</label><textarea id='j"+i+"'></textarea></div>";});
+ d.innerHTML=h;
+ var c="";for(i=1;i<=16;i++)c+="<label><input type='checkbox' data-c='"+i+"'> Item "+i+"</label>";$("crits").innerHTML=c;
+ for(i=0;i<16;i++){(function(i){$("s"+i).value=st.ans[i]||"";$("j"+i).value=st.just[i]||"";
+  $("s"+i).onchange=function(){st.ans[i]=this.value;render();};
+  $("j"+i).oninput=function(){st.just[i]=this.value;persist();};})(i);}
+ $("ref").value=st.ref;$("av").value=st.av;$("pc").checked=st.pc;$("pn").checked=st.pn;
+ $("ref").oninput=function(){st.ref=this.value;persist();};$("av").oninput=function(){st.av=this.value;persist();};
+ $("pc").onchange=function(){st.pc=this.checked;render();};$("pn").onchange=function(){st.pn=this.checked;render();};
+ document.querySelectorAll("[data-c]").forEach(function(b){var n=+b.getAttribute("data-c");b.checked=st.crit.indexOf(n)>-1;
+  b.onchange=function(){var k=st.crit.indexOf(n);if(this.checked&&k<0)st.crit.push(n);if(!this.checked&&k>-1)st.crit.splice(k,1);render();};});}
+$("save")&&0;
+function init(){load();build();
+ $("save").onclick=function(){var r=calc(st.ans,st);if(r.filled<16&&!confirm("Há itens sem resposta. Salvar assim mesmo?"))return;
+  st.panel.push({ref:st.ref,av:st.av,ans:st.ans.slice(0,16),crit:st.crit.slice(),pc:st.pc,pn:st.pn});render();};
+ $("clear").onclick=function(){if(!confirm("Limpar todas as respostas desta avaliação?"))return;st.ans=[];st.just=[];st.ref="";st.av="";build();render();};
+ $("empty").onclick=function(){if(st.panel.length&&confirm("Esvaziar o painel?")){st.panel=[];render();}};
+ $("pb").onclick=function(e){var d=e.target.getAttribute&&e.target.getAttribute("data-d");if(d!==null&&d!==undefined){st.panel.splice(+d,1);render();}};
+ $("csv").onclick=function(){var L=[["Revisão","Avaliador"].concat(ITEMS.map(function(_,i){return "Item "+(i+1);})).concat(["Falhas críticas","Falhas não críticas","Confiança"])];
+  st.panel.forEach(function(p){var x=calc(p.ans,p);L.push([p.ref,p.av].concat(ITEMS.map(function(_,i){return p.ans[i]||"";})).concat([x.c,x.n,x.lvl]));});
+  var s=L.map(function(r){return r.map(function(v){return "\""+String(v).replace(/"/g,"\"\"")+"\"";}).join(";");}).join("\n");
+  var t=$("csvbox");t.style.display="block";t.value=s;t.focus();t.select();};
+ $("t1").onclick=function(){tab(1);};$("t2").onclick=function(){tab(2);};
+ $("ptitle").oninput=renderPub;$("pcolor").onchange=renderPub;
+ $("pcopy").onclick=function(){var r=document.createRange();r.selectNodeContents($("pubwrap"));var s=window.getSelection();s.removeAllRanges();s.addRange(r);var ok=false;try{ok=document.execCommand("copy");}catch(e){}
+  $("pmsg").textContent=ok?"Tabela copiada. Cole no Word ou no Google Docs.":"Tabela selecionada: use Copiar do seu aparelho (Ctrl+C) e cole no documento.";};
+ render();}
+init();
+</script>
+</body>
+</html>
