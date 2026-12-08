@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QUADAS-3 online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínico, preciso, calmo — um instrumento de trabalho de revisor.
+   IDEA: a prancha científica / formulário de avaliação impresso, com fichas por estudo.
+   PICTURE: o próprio formulário em uso; o resumo em semáforo (robvis) é a figura.
+   COLOUR and TYPE: branco, tinta #10131a, azul-prússia como ação; verde/âmbar/carmim só para julgamentos. Literata + Hanken Grotesk.
+   LAYOUT: barra superior fixa, abas por fase, lista de estudos à esquerda e ficha à direita; empilha abaixo de 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--bg2:light-dark(#f4f5f7,#171b22);--bg3:light-dark(#e9ebef,#212631);--ink:light-dark(#10131a,#e8eaef);--mut:light-dark(#5b6170,#9aa1b0);--line:light-dark(#d9dce2,#2c3240);--acc:light-dark(#0b4f8a,#6fa8e0);--accbg:light-dark(#e6eef7,#16283c);--low:light-dark(#2f7d4f,#5cc08a);--lowbg:light-dark(#e3f2e8,#15301f);--high:light-dark(#c1121f,#ff6b74);--highbg:light-dark(#fbe5e6,#3a1519);--ii:light-dark(#a86b00,#e6b04a);--iibg:light-dark(#fbf0d9,#35290f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600}h3{font-size:20px;font-weight:600}
+.mut{color:var(--mut)}.sm{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.btn{min-height:40px;padding:8px 14px;border:1px solid var(--line);background:var(--bg);border-radius:8px;cursor:pointer;font-weight:500;font-size:15px}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--bg)}.btn.ghost{border-color:transparent;background:none}.btn.dan{color:var(--high)}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.topin{max-width:1320px;margin:auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(3vw,16px)}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand h1{font-size:24px;font-weight:700}.brand span{font-size:14px;color:var(--mut)}
+.nav{display:flex;gap:4px;flex-wrap:wrap}
+.nav a{padding:8px 14px;border-radius:8px;text-decoration:none;color:var(--ink);font-weight:500;min-height:40px;display:inline-flex;align-items:center}
+.nav a.on{background:var(--accbg);color:var(--acc)}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#sync{font-size:13px;color:var(--mut);white-space:nowrap}
+</style>
+<header class="top"><div class="topin">
+  <div class="brand"><h1>QUADAS-3</h1><span>avaliação de risco de viés e aplicabilidade · v1.2</span></div>
+  <nav class="nav" id="nav">
+    <a href="#estudos" data-r="estudos">Estudos · fases 3–6</a>
+    <a href="#resumo" data-r="resumo">Resumo</a>
+  </nav>
+  <div class="tools">
+    <span id="sync">Carregando…</span>
+    <button class="btn" data-act="exportJson">Exportar JSON</button>
+    <button class="btn" data-act="importJson">Importar</button>
+    <input type="file" id="fileIn" accept=".json,application/json" hidden>
+  </div>
+</div></header>
+
+<style>
+main{max-width:1320px;margin:auto;padding:24px max(3vw,16px) 80px}
+.card{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg)}
+.stackv>*+*{margin-top:16px}
+.f{display:block;margin-top:12px}.f>span{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.f small{display:block;font-weight:400;color:var(--mut);font-size:13px;margin-top:2px}
+input[type=text],input[type=number],textarea,select{width:100%;font-size:16px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:64px;resize:vertical;line-height:1.45}
+input[type=number]{max-width:140px;text-align:right}
+.g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 20px}
+.g4{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+details.guide{background:var(--bg2);border-radius:10px;padding:10px 16px;margin-top:12px}
+details.guide summary{cursor:pointer;font-weight:600;min-height:32px}
+details.guide ul{margin:6px 0 10px;padding-left:20px}details.guide li{margin:3px 0;font-size:15px}
+.empty{padding:40px 20px;text-align:center;border:1px dashed var(--line);border-radius:12px;color:var(--mut)}
+.empty h3{color:var(--ink);margin-bottom:8px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.j-low{background:var(--lowbg);color:var(--low)}.j-high{background:var(--highbg);color:var(--high)}.j-ii{background:var(--iibg);color:var(--ii)}.j-none{background:var(--bg3);color:var(--mut)}
+.intro{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start;margin-bottom:24px}
+@media(max-width:860px){.intro{grid-template-columns:1fr}}
+.phases{list-style:none;margin:0;padding:0;counter-reset:p}
+.phases li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.phases li::before{counter-increment:p;content:counter(p);font-family:Literata,serif;font-weight:700;color:var(--acc)}
+.phases b{font-weight:600}.phases em{color:var(--mut);font-style:normal;font-size:13px;display:block}
+</style>
+<main id="main"><p class="mut">Carregando formulário…</p></main>
+
+<style>
+.qcard{border-left:4px solid var(--acc)}
+.qhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.qtag{font-family:Literata,serif;font-weight:700;font-size:20px;color:var(--acc)}
+.split{display:grid;grid-template-columns:290px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:1fr}}
+.slist{position:sticky;top:84px;display:flex;flex-direction:column;gap:8px}
+@media(max-width:860px){.slist{position:static}}
+.sitem{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);cursor:pointer;min-height:44px}
+.sitem.on{border-color:var(--acc);background:var(--accbg)}
+.sitem b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dots{display:flex;gap:3px;margin-top:6px}.dots i{width:14px;height:6px;border-radius:2px;background:var(--bg3)}
+.dots i.low{background:var(--low)}.dots i.high{background:var(--high)}.dots i.ii{background:var(--ii)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:16px 0 20px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;min-height:44px;cursor:pointer;font-weight:500;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--acc)}
+.etabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.etabs button{border:1px solid var(--line);background:var(--bg);border-radius:99px;padding:6px 14px;min-height:40px;cursor:pointer}
+.etabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+
+<style>
+.dom{margin-top:20px}
+.dom>h3{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.dom>h3 .num{color:var(--acc)}
+.sec{font-size:13px;font-weight:700;text-transform:none;color:var(--mut);margin:18px 0 6px;letter-spacing:.02em}
+.note{font-size:14px;background:var(--bg2);border-radius:8px;padding:8px 12px;margin-top:8px}
+.sq{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sq .en{display:block;font-size:13px;color:var(--mut)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
+.seg button{border:0;border-right:1px solid var(--line);background:var(--bg);min-width:44px;min-height:40px;padding:4px 8px;cursor:pointer;font-weight:600;font-size:14px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:var(--bg)}
+.seg button.on.v-N,.seg button.on.v-PN,.seg button.on.high{background:var(--high)}
+.seg button.on.v-Y,.seg button.on.v-PY,.seg button.on.low{background:var(--low)}
+.seg button.on.v-NI,.seg button.on.ii{background:var(--ii)}
+.seg button.on.v-NA{background:var(--mut)}
+@media(max-width:600px){.sq{grid-template-columns:1fr}}
+.judg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;padding:14px;border-radius:10px;background:var(--bg2);margin-top:12px}
+.judg b{font-family:Literata,serif;font-weight:600}
+@media(max-width:600px){.judg{grid-template-columns:1fr}}
+.hint{font-size:14px;margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.inh{border:1px dashed var(--line);border-radius:10px;padding:14px;margin-top:10px}
+</style>
+
+<style>
+.flow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:0 18px;max-width:640px;margin-top:16px}
+.fb{border:1.5px solid var(--ink);border-radius:6px;padding:8px 12px;background:var(--bg);text-align:center}
+.fb b{display:block;font-family:Literata,serif;font-size:22px}
+.fb span{font-size:13px}
+.fside{align-self:center;border:1.5px dashed var(--mut);border-radius:6px;padding:6px 10px;font-size:13px;position:relative}
+.fside b{font-family:Literata,serif;font-size:17px}
+.fside::before{content:"";position:absolute;left:-18px;top:50%;width:18px;border-top:1.5px solid var(--mut)}
+.farr{height:26px;position:relative}.farr::after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:1.5px solid var(--ink)}
+.t22{display:grid;grid-template-columns:auto 1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:8px;font-size:13px;text-align:center}
+.t22>*{background:var(--bg);padding:4px 6px}.t22 .h{background:var(--bg2);font-weight:600}
+.acc{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.acc b{font-family:Literata,serif;font-size:18px}
+</style>
+
+<style>
+.tl{width:100%;border-collapse:collapse;font-size:14px}
+.tl th,.tl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+.tl th{font-weight:600;font-size:13px;background:var(--bg2)}
+.tl td:first-child,.tl th:first-child{text-align:left}
+.tl .grp{border-left:2px solid var(--line)}
+.dot{flex:none;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;font-weight:700;font-size:14px;color:#fff}
+.dot.low{background:var(--low)}.dot.high{background:var(--high)}.dot.ii{background:var(--ii)}.dot.none{background:var(--bg3);color:var(--mut)}
+.bars{margin-top:8px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center;padding:5px 0;font-size:14px}
+.bar .tr{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--bg3)}
+.bar .tr i{display:block;height:100%}
+.bar .tr i.low{background:var(--low)}.bar .tr i.high{background:var(--high)}.bar .tr i.ii{background:var(--ii)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:600px){.bar{grid-template-columns:1fr;gap:2px}}
+.overlay{position:fixed;inset:0;background:rgb(0 0 0/.45);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--bg);border-radius:12px;padding:22px;max-width:640px;width:100%;max-height:86vh;overflow:auto}
+.modal textarea{min-height:240px;font:13px/1.4 ui-monospace,monospace}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:14px;z-index:30}
+</style>
+<div id="ov"></div>
+
+<script>
+{
+/* ---------- conteúdo do instrumento ---------- */
+const VAL=[['Y','S','Sim'],['PY','PS','Provavelmente sim'],['PN','PN','Provavelmente não'],['N','N','Não'],['NI','SI','Sem informação']];
+const JV=[['low','Baixo'],['high','Alto'],['ii','Info. insuficiente']];
+const JL={low:'Baixo',high:'Alto',ii:'Info. insuficiente'};
+const DOM=[
+ {k:'d1',n:'Participantes',en:'Participants',
+  note:'Se participantes saíram ou foram excluídos por não receberem o teste índice e/ou o padrão de referência, isso é tratado no domínio Análise.',
+  desc:[['gate','Como os participantes foram recrutados?','Porta única (single-gate: diagnóstico ainda desconhecido; pode incluir vários locais) ou portas múltiplas (multi-gate: caso-controle, diagnóstico conhecido).'],['prosp','Recrutamento prospectivo ou retrospectivo?',''],['sel','Como foram selecionados para inclusão?','Consecutivo ou aleatório.'],['restr','Restrições ao recrutamento','']],
+  sq:[['Foi utilizado um desenho de porta única (single-gate)?','Was a single-gate design used?'],['Os participantes foram recrutados prospectivamente?','Were participants prospectively enrolled?'],['Foi incluída uma amostra consecutiva ou aleatória de participantes?','Was a consecutive or random sample of participants included?'],['O grupo do estudo é uma amostra representativa da população de uso pretendido?','Is the study group a representative sample of the intended-use population?']],
+  rob:'Risco de que a seleção dos participantes tenha introduzido viés',
+  app:'Preocupação de que os participantes incluídos não correspondam aos do ensaio ideal de acurácia',
+  appH:'Descreva como diferenças entre os participantes incluídos (apresentação, testes prévios, cenário, uso pretendido do teste índice) e o ensaio ideal da Tabela 4 levaram a este julgamento.'},
+ {k:'d2',n:'Teste índice',en:'Index test',
+  desc:[['idx','Descreva o teste índice',''],['instr','Foi conduzido e interpretado segundo as instruções recomendadas?','P. ex., instruções do fabricante, protocolo, métodos clínicos padrão.'],['info','Que informações estavam disponíveis para quem interpretou o teste índice?',''],['thr','Se houve limiar, como foi escolhido?','Limiar padrão pré-especificado, definido a priori no estudo ou derivado dos dados.']],
+  sq:[['O teste índice foi conduzido e interpretado de acordo com as instruções recomendadas?','Was the index test conducted and interpreted according to the recommended instructions?'],['Os resultados do teste índice foram interpretados sem conhecimento dos resultados do padrão de referência?','Were the index test results interpreted without knowledge of the reference standard results?'],['Os resultados do teste índice foram interpretados com as mesmas informações disponíveis quando o teste é usado na prática?','Were the index test results interpreted with the same information as would be available when the test is used in practice?'],['Se foi usado um limiar para o teste índice, ele era padrão ou pré-especificado?','If an index test threshold was used, was it standard or pre-specified?',1]],
+  rob:'Risco de que a condução ou interpretação do teste índice tenha introduzido viés',
+  app:'Preocupação de que o teste índice, sua condução ou interpretação não correspondam ao ensaio ideal de acurácia',
+  appH:'Descreva como diferenças no cenário em que o teste foi feito, e em quem o conduziu e interpretou, em relação ao ensaio ideal da Tabela 4 levaram a este julgamento.'},
+ {k:'d3',n:'Condição-alvo',en:'Target condition',
+  desc:[['def','Defina a condição-alvo',''],['how','Como a condição-alvo foi avaliada?','Qual padrão de referência foi usado e como foi conduzido e interpretado.'],['int','Intervalo entre o teste índice e o padrão de referência','']],
+  sq:[['O padrão de referência identifica adequadamente quem tem e quem não tem a condição-alvo?','Does the reference standard adequately identify those with and without the target condition?'],['A condição-alvo foi avaliada em todos os participantes?','Was the target condition assessed in all participants?'],['A condição-alvo foi avaliada da mesma forma em todos os participantes?','Was the target condition assessed in the same way in all participants?'],['O padrão de referência evitou incorporar o teste índice?','Did the reference standard avoid incorporating the index test?'],['O padrão de referência foi conduzido e interpretado de acordo com as instruções recomendadas?','Was the reference standard conducted and interpreted according to the recommended instructions?'],['Os resultados do padrão de referência foram interpretados sem conhecimento dos resultados do teste índice?','Were the reference standard results interpreted without knowledge of the index test results?'],['Se foi usado um limiar para o padrão de referência, ele era padrão ou pré-especificado?','If a reference standard threshold was used, was it standard or pre-specified?',1],['Houve intervalo de tempo apropriado entre o teste índice e o padrão de referência?','Was there an appropriate time interval between index test and reference standard?']],
+  rob:'Risco de que a avaliação da condição-alvo tenha introduzido viés',
+  app:'Preocupação de que a condição-alvo, tal como definida pelo padrão de referência, não corresponda ao ensaio ideal de acurácia',
+  appH:'Descreva como diferenças entre a definição da condição-alvo e o ensaio ideal da Tabela 4 levaram a este julgamento.'},
+ {k:'d4',n:'Análise',en:'Analysis',
+  desc:[['excl','Participantes recrutados mas excluídos da tabela 2×2, e por quê','Consulte o fluxograma (p. ex., não receberam o teste índice ou o padrão de referência, resultado não interpretável).'],['miss','Como os dados faltantes da 2×2 foram tratados?','Inclui dados faltantes do padrão de referência.'],['unit','A que correspondem os números da 2×2 (unidade de análise)?','Participantes, amostras, espécimes…'],['stat','Análises estatísticas não padronizadas usadas para gerar as estimativas','Feitas pelos autores do estudo ou por você.']],
+  sq:[['Todos os participantes foram incluídos na análise?','Were all participants included in the analysis?'],['Os dados faltantes foram tratados adequadamente?','Were missing data handled appropriately?'],['A unidade de análise corresponde à do ensaio ideal de acurácia?','Does the unit of analysis match the ideal test accuracy trial?'],['As estimativas de sensibilidade e especificidade foram calculadas adequadamente?','Were the estimates of sensitivity and specificity calculated appropriately?']],
+  rob:'Risco de que a análise tenha introduzido viés'}
+];
+const IDEAL=[
+ ['objective','Objetivo',['Avaliar a acurácia do(s) teste(s) índice no papel e na posição propostos no percurso clínico, incluindo a decisão clínica que o teste informa.']],
+ ['participants','Participantes',['Recrutamento prospectivo de um único grupo, consecutivo ou aleatório, de participantes elegíveis com suspeita da condição-alvo.','Participantes formam uma amostra representativa da população de uso pretendido definida na pergunta de síntese.','Sintomas e resultados de testes prévios dos incluídos são relatados.']],
+ ['index','Teste(s) índice',['Versão técnica apropriada do teste, conduzida segundo instruções recomendadas e no papel pretendido no percurso clínico.','Realizado após o recrutamento dos participantes.','Interpretação não influenciada por informações externas que normalmente não estariam disponíveis na prática (padrão de referência, estado da doença, outros testes).','Conduzido por operadores que normalmente fariam e interpretariam o teste, em cenário representativo da pergunta.','Limiar(es) de positividade pré-especificado(s).']],
+ ['target','Definição da condição-alvo',['Padrão de referência e seu limiar classificam corretamente todos os participantes quanto à condição-alvo.','Protocolo do padrão de referência igual para todos, aplicado em todos os participantes.','Padrão de referência realizado após o recrutamento.','Interpretação independente do teste índice (cegamento; teste índice fora de padrão de referência composto).','Intervalo entre teste índice e padrão de referência curto o suficiente para que o estado da doença não mude.']],
+ ['analysis','Análise',['Todos os participantes incluídos na análise.','Unidade de análise apropriada à pergunta de síntese.','Métodos apropriados para calcular as estimativas de acurácia (p. ex., sensibilidade e especificidade).']]];
+const EF=[['result','Resultado numérico de acurácia','p. ex., sensibilidade = 80% e especificidade = 76%'],['participants','Participantes',''],['index','Teste índice',''],['threshold','Limiar do teste índice (se aplicável)',''],['target','Condição-alvo',''],['ref','Padrão de referência',''],['unit','Unidade de análise','participante, tumor, lesão, amostra…'],['analysis','Análise','método de análise, participantes incluídos na análise']];
+
+/* ---------- estado ---------- */
+const LS='quadas3-v1';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const blankReview=()=>({title:'',questions:[]});
+let S={review:blankReview(),studies:{},order:[]};
+let ui={route:'estudos',sid:null,tab:'ref',ei:0,qf:'',en:false};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const newQ=()=>({id:uid(),text:'',pop:'',idx:'',tc:'',ideal:{objective:'',participants:'',index:'',target:'',analysis:''}});
+const newDom=d=>({desc:{},sq:Array(d.sq.length).fill(''),rob:'',robR:'',app:'',appR:''});
+const newEst=()=>{const a={};DOM.forEach(d=>a[d.k]=newDom(d));return{id:uid(),q:'',result:'',participants:'',index:'',threshold:'',target:'',ref:'',unit:'',analysis:'',tp:'',fp:'',fn:'',tn:'',domains:['d1','d2','d3','d4'],a,overall:{robR:'',appR:''}}};
+const newStudy=()=>({id:uid(),author:'',year:'',ref:'',flow:{eligible:'',enrolled:'',exclBefore:'',exclWhy:'',gotIndex:'',uninterp:'',gotRef:'',noRef:'',noRefWhy:'',analysed:'',notes:''},estimates:[newEst()]});
+
+try{const l=JSON.parse(localStorage.getItem(LS)||'null');if(l&&l.S)S=l.S;if(l&&l.ui)ui=Object.assign(ui,l.ui)}catch(e){}
+const migrate=()=>{const qs=(S.review&&S.review.questions)||[];Object.values(S.studies).forEach(s=>s.estimates.forEach(e=>{const i=qs.findIndex(q=>q.id===e.q);if(i>=0)e.q='Q'+(i+1)}))};migrate();
+
+const getP=(p)=>p.split('.').reduce((o,k)=>o==null?o:o[k],S);
+const setP=(p,v)=>{const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++){if(o[ks[i]]==null)o[ks[i]]={};o=o[ks[i]]}o[ks.at(-1)]=v};
+const st=()=>S.studies[ui.sid];
+const slabel=s=>((s.author||'Estudo sem nome')+(s.year?' '+s.year:''));
+const qlabel=q=>q?String(q):'—';
+const eff=(s,ei,k)=>{const e=s.estimates[ei];return(ei>0&&!e.domains.includes(k))?s.estimates[0].a[k]:e.a[k]};
+const overall=arr=>{if(arr.some(v=>v==='high'))return'high';if(arr.length&&arr.every(v=>v==='low'))return'low';if(arr.some(v=>!v))return'';return'ii'};
+const estOverall=(s,ei)=>({rob:overall(DOM.map(d=>eff(s,ei,d.k).rob)),app:overall(DOM.slice(0,3).map(d=>eff(s,ei,d.k).app))});
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const wilson=(x,n)=>{if(!n)return null;const z=1.96,p=x/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return[p,Math.max(0,c-h),Math.min(1,c+h)]};
+const pct=v=>(v*100).toFixed(1).replace('.',',')+'%';
+const accTxt=e=>{const[tp,fp,fn,tn]=['tp','fp','fn','tn'].map(k=>num(e[k]));if([tp,fp,fn,tn].some(v=>v==null))return null;const se=wilson(tp,tp+fn),sp=wilson(tn,tn+fp);return{se,sp,n:tp+fp+fn+tn}};
+
+/* ---------- persistência ---------- */
+let db=null,me=null,dirty=new Set(),saveT=null,saving=false;
+const syncEl=document.getElementById('sync');
+const setSync=t=>syncEl.textContent=t;
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({S,ui}))}catch(e){}};
+function touch(k){dirty.add(k);saveLocal();setSync('Alterações não salvas…');clearTimeout(saveT);saveT=setTimeout(flush,900)}
+async function flush(){
+  if(!db||!me){setSync('Salvo neste navegador');dirty.clear();return}
+  if(saving){clearTimeout(saveT);saveT=setTimeout(flush,600);return}
+  saving=true;const keys=[...dirty];dirty.clear();
+  try{
+    for(const k of keys){
+      const ref=db.collection('data/users/'+me).doc(k==='review'?'review':'st-'+k);
+      if(k==='review')await ref.set({data:{review:S.review,order:S.order},savedAt:Date.now()});
+      else if(S.studies[k])await ref.set({data:S.studies[k],savedAt:Date.now()});
+      else await ref.delete();
+    }
+    setSync('Salvo na sua conta ✓');
+  }catch(e){keys.forEach(k=>dirty.add(k));setSync(e&&e.code==='quota_exceeded'?'Limite de armazenamento atingido — exporte em JSON':'Salvo só neste navegador (falha ao sincronizar)')}
+  saving=false;
+}
+async function connect(){
+  try{
+    for(let t=0;t<15&&!(window.claude&&window.claude.use);t++)await new Promise(r=>setTimeout(r,200));
+    const c=window.claude;if(!c||!c.use){setSync('Salvo neste navegador');return}
+    const[d,u]=await Promise.all([c.use('db'),c.use('user')]);
+    const id=u?await u.id():null;
+    if(!d||!id){setSync('Salvo neste navegador');return}
+    db=d;me=id;setSync('Sincronizando…');
+    const snap=await Promise.race([db.collection('data/users/'+me).get(),new Promise((_,r)=>setTimeout(()=>r({code:'timeout'}),10000))]);
+    const rv=snap.docs.find(x=>x.id==='review');
+    if(rv&&rv.exists){
+      const studies={};snap.docs.forEach(x=>{if(x.id.startsWith('st-')){const v=x.data().data;if(v&&v.id)studies[v.id]=v}});
+      const r=rv.data().data||{};
+      S={review:r.review||blankReview(),order:(r.order||[]).filter(i=>studies[i]),studies};
+      Object.keys(studies).forEach(i=>{if(!S.order.includes(i))S.order.push(i)});
+      if(ui.sid&&!S.studies[ui.sid])ui.sid=S.order[0]||null;
+      migrate();saveLocal();render();setSync('Salvo na sua conta ✓');
+    }else{dirty.add('review');S.order.forEach(i=>dirty.add(i));await flush()}
+  }catch(e){setSync('Salvo neste navegador (conta indisponível)')}
+}
+
+/* ---------- componentes ---------- */
+const fld=(label,p,o={})=>{const v=getP(p)??'';const hint=o.h?`<small>${esc(o.h)}</small>`:'';
+  if(o.t==='n')return`<label class="f"><span>${esc(label)}</span><input type="number" min="0" inputmode="numeric" data-p="${p}" data-k="${o.k}" value="${esc(v)}"></label>`;
+  if(o.t==='i')return`<label class="f"><span>${esc(label)}${hint}</span><input type="text" data-p="${p}" data-k="${o.k}" value="${esc(v)}" placeholder="${esc(o.ph||'')}"></label>`;
+  return`<label class="f"><span>${esc(label)}${hint}</span><textarea data-p="${p}" data-k="${o.k}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea></label>`};
+const pill=v=>`<span class="pill j-${v||'none'}">${v?JL[v]:'Não julgado'}</span>`;
+const seg=(opts,cur,act,args,cls)=>`<div class="seg" role="group">${opts.map(([v,l,t])=>`<button type="button" class="${cur===v?'on ':''}${cls?cls(v):''}" title="${esc(t||l)}" aria-pressed="${cur===v}" data-act="${act}" data-a="${esc(args)}|${v}">${esc(l)}</button>`).join('')}</div>`;
+
+/* ---------- views ---------- */
+function vReview(){
+  const R=S.review,qs=R.questions;
+  return`<div class="intro"><div class="stackv">
+    <h2>Fases 1 e 2 — perguntas de síntese e ensaio ideal</h2>
+    <p>Preencha uma vez por revisão, de preferência ainda no protocolo. Cada pergunta de síntese ganha seu próprio ensaio ideal de acurácia, que serve de referência para julgar risco de viés e aplicabilidade em cada estimativa.</p>
+    ${fld('Título da revisão','review.title',{t:'i',k:'review',ph:'p. ex., Acurácia do D-dímero para trombose venosa profunda'})}
+  </div><div class="card"><h3 style="margin-bottom:8px">As seis fases</h3><ol class="phases">
+    <li><span><b>Perguntas de síntese</b><em>uma vez por revisão · Tabela 2</em></span></li>
+    <li><span><b>Ensaio ideal de acurácia</b><em>uma vez por revisão · Tabela 4</em></span></li>
+    <li><span><b>Fluxograma do estudo</b><em>uma vez por estudo · Quadro 1</em></span></li>
+    <li><span><b>Estimativas a avaliar</b><em>uma vez por estudo · Tabela 5</em></span></li>
+    <li><span><b>Risco de viés e aplicabilidade</b><em>para cada estimativa · 4 domínios</em></span></li>
+    <li><span><b>Julgamento global</b><em>para cada estimativa · tabelas-resumo</em></span></li>
+  </ol><p class="sm mut" style="margin:10px 0 0">Leia o documento <i>Explanation &amp; Elaboration</i> antes de usar. Para acurácia comparativa, use também o QUADAS-C.</p></div></div>
+  <div class="stackv">${qs.map((q,i)=>{const b=`review.questions.${i}`;return`<section class="card qcard">
+    <div class="qhead"><span class="qtag">Q${i+1}</span><h3 class="sp">Pergunta de síntese ${i+1}</h3><button class="btn ghost dan" data-act="delQ" data-a="${i}">Remover</button></div>
+    ${fld('Pergunta',b+'.text',{k:'review',ph:'Qual a acurácia de [teste índice] para [condição-alvo] em [população]?'})}
+    <div class="g2">${fld('População',b+'.pop',{t:'i',k:'review'})}${fld('Teste(s) índice',b+'.idx',{t:'i',k:'review'})}</div>
+    ${fld('Condição-alvo',b+'.tc',{t:'i',k:'review'})}
+    <p class="sec">Fase 2 · Ensaio ideal de acurácia para Q${i+1}</p>
+    ${IDEAL.map(([k,l,g])=>fld(l,`${b}.ideal.${k}`,{k:'review'})+`<details class="guide"><summary>Características gerais do ensaio ideal — ${esc(l.toLowerCase())}</summary><ul>${g.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><button class="btn" data-act="tpl" data-a="${i}|${k}">Inserir este modelo no campo</button></details>`).join('')}
+    <details class="guide"><summary>Geral</summary><ul><li>Protocolo pré-especificado.</li><li>Tamanho amostral suficiente para ter participantes com e sem a condição-alvo em número que gere estimativas precisas.</li></ul></details>
+  </section>`}).join('')}
+  ${qs.length?'':`<div class="empty"><h3>Nenhuma pergunta de síntese ainda</h3><p>Inclua população, teste(s) índice e condição-alvo. Uma revisão pode ter mais de uma pergunta.</p></div>`}
+  <div class="row"><button class="btn pri" data-act="addQ">+ Adicionar pergunta de síntese</button>${(!qs.length&&!S.order.length)?'<button class="btn" data-act="sample">Carregar exemplo</button>':''}</div></div>`;
+}
+
+function vStudies(){
+  const list=S.order.map(id=>{const s=S.studies[id];const ds=s.estimates.map((_,i)=>estOverall(s,i).rob);
+    return`<button class="sitem ${id===ui.sid?'on':''}" data-act="pick" data-a="${id}"><b>${esc(slabel(s))}</b><span class="sm mut">${s.estimates.length} estimativa${s.estimates.length>1?'s':''}</span><div class="dots">${ds.map(v=>`<i class="${v}"></i>`).join('')}</div></button>`}).join('');
+  const s=st();
+  return`<div class="split"><aside class="slist"><button class="btn pri" data-act="addS">+ Novo estudo</button>${list||'<p class="sm mut">Nenhum estudo incluído.</p>'}</aside>
+  <section>${s?vStudy(s):`<div class="empty"><h3>Adicione o primeiro estudo</h3><p>Para cada estudo primário: fluxograma (fase 3), estimativas (fase 4), avaliação por domínio (fase 5) e julgamento global (fase 6).</p><button class="btn" data-act="sample">Carregar exemplo</button></div>`}</section></div>`;
+}
+
+function vStudy(s){
+  const b=`studies.${s.id}`,k=s.id;
+  if(ui.ei>=s.estimates.length)ui.ei=0;
+  const tabs=[['ref','3 · Referência e fluxograma'],['est','4 · Estimativas'],['aval','5 · Risco de viés e aplicabilidade'],['glob','6 · Julgamento global']];
+  let body='';
+  if(ui.tab==='ref'){const f=s.flow,fp=b+'.flow';
+    body=`<div class="g2">${fld('Primeiro autor',b+'.author',{t:'i',k})}${fld('Ano',b+'.year',{t:'i',k})}</div>
+    ${fld('Referência do artigo avaliado',b+'.ref',{k,ph:'Autores. Título. Periódico. Ano;vol:páginas. doi'})}
+    <p class="sec">Fase 3 · Fluxograma</p><p class="sm mut" style="margin:0">Resumo visual de como participantes e resultados de testes percorrem o estudo. Se necessário, use as notas para diagramas por pergunta de síntese.</p>
+    <div class="g4">${fld('Elegíveis',fp+'.eligible',{t:'n',k})}${fld('Incluídos',fp+'.enrolled',{t:'n',k})}${fld('Excluídos antes do teste',fp+'.exclBefore',{t:'n',k})}${fld('Receberam teste índice',fp+'.gotIndex',{t:'n',k})}${fld('Índice não interpretável',fp+'.uninterp',{t:'n',k})}${fld('Receberam padrão de ref.',fp+'.gotRef',{t:'n',k})}${fld('Sem padrão de referência',fp+'.noRef',{t:'n',k})}${fld('Analisados (2×2)',fp+'.analysed',{t:'n',k})}</div>
+    <div class="g2">${fld('Motivos das exclusões',fp+'.exclWhy',{t:'i',k})}${fld('Motivos da ausência do padrão de referência',fp+'.noRefWhy',{t:'i',k})}</div>
+    <div id="flowbox">${vFlow(s)}</div>
+    ${fld('Notas sobre o fluxo',fp+'.notes',{k})}`}
+  if(ui.tab==='est'){
+    body=`<p class="sm" style="margin-top:0">Avalie só as estimativas relevantes para uma pergunta de síntese e que entrarão na síntese (narrativa ou estatística). Estimativas podem diferir por subgrupo, teste índice, definição da condição-alvo, padrão de referência, unidade de análise ou limiar.</p>
+    ${s.estimates.map((e,i)=>{const p=`${b}.estimates.${i}`;const a=accTxt(e);return`<div class="card" style="margin-top:16px"><div class="qhead"><h3 class="sp">Estimativa ${i+1}</h3>${s.estimates.length>1?`<button class="btn ghost dan" data-act="delE" data-a="${i}">Remover</button>`:''}</div>
+      ${fld('Pergunta de síntese',p+'.q',{t:'i',k,ph:'p. ex., Q1 — D-dímero para TVP'})}
+      <div class="g4">${['tp','fp','fn','tn'].map((x,j)=>fld(['VP','FP','FN','VN'][j],`${p}.${x}`,{t:'n',k})).join('')}</div>
+      <div class="acc" data-acc="${i}">${accHtml(a)}</div>
+      <div class="g2">${EF.map(([x,l,h])=>fld(l,`${p}.${x}`,{t:'i',k,ph:h})).join('')}</div>
+      <p class="sec">Domínios a avaliar</p>
+      ${i===0?'<p class="sm mut" style="margin:0">A primeira estimativa é avaliada nos quatro domínios.</p>':`<p class="sm mut" style="margin:0 0 6px">Após a primeira, avalie só os domínios em que as características diferem; os demais herdam a avaliação da Estimativa 1.</p><div class="row">${DOM.map((d,j)=>`<label class="row sm" style="gap:6px;min-height:40px"><input type="checkbox" data-act="domT" data-a="${i}|${d.k}" ${e.domains.includes(d.k)?'checked':''}> ${j+1}. ${d.n}</label>`).join('')}</div>`}
+    </div>`}).join('')}
+    <div class="row" style="margin-top:16px"><button class="btn pri" data-act="addE">+ Adicionar estimativa</button></div>`}
+  if(ui.tab==='aval')body=etabs(s)+DOM.map((d,j)=>vDomain(s,ui.ei,d,j)).join('');
+  if(ui.tab==='glob')body=etabs(s)+vGlobal(s,ui.ei);
+  return`<div class="qhead"><h2 class="sp">${esc(slabel(s))}</h2><button class="btn ghost dan" data-act="delS">Excluir estudo</button></div>
+  <div class="tabs" role="tablist">${tabs.map(([t,l])=>`<button role="tab" class="${ui.tab===t?'on':''}" data-act="tab" data-a="${t}">${l}</button>`).join('')}</div>${body}
+  <div class="row" style="margin-top:24px">${ui.tab!=='ref'?`<button class="btn" data-act="tab" data-a="${tabs[tabs.findIndex(t=>t[0]===ui.tab)-1][0]}">← Fase anterior</button>`:''}<span class="sp"></span>${ui.tab!=='glob'?`<button class="btn pri" data-act="tab" data-a="${tabs[tabs.findIndex(t=>t[0]===ui.tab)+1][0]}">Próxima fase →</button>`:''}</div>`;
+}
+const accHtml=a=>a?`<span>Sensibilidade <b>${pct(a.se[0])}</b> <span class="mut">(IC95% ${pct(a.se[1])}–${pct(a.se[2])})</span></span><span>Especificidade <b>${pct(a.sp[0])}</b> <span class="mut">(IC95% ${pct(a.sp[1])}–${pct(a.sp[2])})</span></span><span class="mut">n = ${a.n} · IC de Wilson</span>`:'<span class="mut sm">Informe VP, FP, FN e VN para calcular sensibilidade e especificidade.</span>';
+const etabs=s=>`<div class="etabs">${s.estimates.map((e,i)=>{const o=estOverall(s,i);return`<button class="${i===ui.ei?'on':''}" data-act="ei" data-a="${i}">Estimativa ${i+1} · ${esc(qlabel(e.q))}${e.result?' · '+esc(e.result.slice(0,30)):''}</button>`}).join('')}</div>`;
+
+function vFlow(s){const f=s.flow,e=s.estimates[0],n=v=>num(v)==null?'—':num(v);
+  const a22=['tp','fp','fn','tn'].every(x=>num(e[x])!=null);
+  const an=num(f.analysed)!=null?f.analysed:(a22?['tp','fp','fn','tn'].reduce((t,x)=>t+num(e[x]),0):null);
+  const side=(lab,v,why)=>num(v)!=null&&num(v)>0?`<div class="fside">${esc(lab)}: <b>${n(v)}</b>${why?`<br><span class="mut">${esc(why)}</span>`:''}</div>`:'<div></div>';
+  return`<div class="flow">
+   <div class="fb"><span>Elegíveis / avaliados</span><b>${n(f.eligible)}</b></div><div></div>
+   <div class="farr"></div><div></div>
+   <div class="fb"><span>Incluídos no estudo</span><b>${n(f.enrolled)}</b></div>${side('Excluídos',f.exclBefore,f.exclWhy)}
+   <div class="farr"></div><div></div>
+   <div class="fb"><span>Receberam o teste índice</span><b>${n(f.gotIndex)}</b></div>${side('Não interpretável',f.uninterp,'')}
+   <div class="farr"></div><div></div>
+   <div class="fb"><span>Receberam o padrão de referência</span><b>${n(f.gotRef)}</b></div>${side('Sem padrão de referência',f.noRef,f.noRefWhy)}
+   <div class="farr"></div><div></div>
+   <div class="fb"><span>Analisados na tabela 2×2</span><b>${an==null?'—':esc(an)}</b>${a22?`<div class="t22"><span class="h"></span><span class="h">Ref +</span><span class="h">Ref −</span><span class="h">Índice +</span><span>VP ${esc(e.tp)}</span><span>FP ${esc(e.fp)}</span><span class="h">Índice −</span><span>FN ${esc(e.fn)}</span><span>VN ${esc(e.tn)}</span></div><span class="mut">2×2 da Estimativa 1</span>`:''}</div><div></div>
+  </div>`}
+
+function hint(d,a){const v=a.sq.filter((x,i)=>!(d.sq[i][2]&&x==='NA'));
+  if(a.sq.some(x=>!x))return['','Responda todas as perguntas sinalizadoras.'];
+  if(v.some(x=>x==='N'||x==='PN'))return['high','Há resposta “não/provavelmente não”: potencial de viés. Julgue se o problema provavelmente influenciou as estimativas — o domínio ainda pode ser de baixo risco.'];
+  if(v.some(x=>x==='NI'))return['ii','Há “sem informação”. Use “informação insuficiente” só se os dados relatados não permitirem julgar.'];
+  return['low','Todas as respostas são sim/provavelmente sim: o risco pode ser julgado baixo.']}
+
+function vDomain(s,ei,d,j){
+  const e=s.estimates[ei];
+  if(ei>0&&!e.domains.includes(d.k)){const a=s.estimates[0].a[d.k];return`<section class="dom card"><h3><span class="num">${j+1}</span>${d.n}</h3><div class="inh"><p style="margin:0 0 8px">Herdado da Estimativa 1 — características iguais.</p><div class="row">Risco de viés ${pill(a.rob)}${j<3?` Aplicabilidade ${pill(a.app)}`:''}<span class="sp"></span><button class="btn" data-act="split" data-a="${ei}|${d.k}">Avaliar separadamente</button></div></div></section>`}
+  const p=`studies.${s.id}.estimates.${ei}.a.${d.k}`,a=e.a[d.k],k=s.id;const[hv,ht]=hint(d,a);
+  return`<section class="dom card"><h3><span class="num">${j+1}</span>${d.n}${ui.en?`<span class="sm mut">${d.en}</span>`:''}</h3>
+  <p class="sec">A · Risco de viés</p>${d.note?`<p class="note">${esc(d.note)}</p>`:''}
+  ${d.desc.map(([x,l,h])=>fld(l,`${p}.desc.${x}`,{k,h})).join('')}
+  <div style="margin-top:14px">${d.sq.map(([pt,en,na],i)=>`<div class="sq"><div><b>${j+1}.${i+1}</b> ${esc(pt)}${ui.en?`<span class="en">${esc(en)}</span>`:''}</div>${seg(na?[...VAL,['NA','N/A','Não se aplica (sem limiar)']]:VAL,a.sq[i],'sq',`${ei}|${d.k}|${i}`,v=>'v-'+v)}</div>`).join('')}</div>
+  <div class="hint" data-hint="${ei}|${d.k}">${ht?`<span class="pill j-${hv||'none'}">Orientação</span><span>${esc(ht)}</span>`:''}</div>
+  <div class="judg"><b>${esc(d.rob)}</b>${seg(JV,a.rob,'jr',`${ei}|${d.k}|rob`,v=>v)}</div>
+  ${fld('Justificativa do julgamento',p+'.robR',{k})}
+  ${d.app?`<p class="sec">B · Preocupações com a aplicabilidade à pergunta de síntese</p>
+  <div class="judg"><b>${esc(d.app)}</b>${seg(JV,a.app,'jr',`${ei}|${d.k}|app`,v=>v)}</div>
+  ${fld('Justificativa do julgamento',p+'.appR',{k,h:d.appH})}`:''}</section>`;
+}
+
+function vGlobal(s,ei){const e=s.estimates[ei],o=estOverall(s,ei),p=`studies.${s.id}.estimates.${ei}.overall`,k=s.id;
+  const row=(d,j,kind)=>{const a=eff(s,ei,d.k);return`<tr><td>${j+1}: ${esc(d.n)}</td><td>${pill(a[kind])}</td><td class="sm">${esc(a[kind+'R'])||'<span class="mut">—</span>'}</td></tr>`};
+  return`<p class="sm" style="margin-top:0">O julgamento global é calculado a partir dos domínios: qualquer domínio alto → alto; todos baixos → baixo; algum com informação insuficiente e nenhum alto → informação insuficiente.</p>
+  <div class="card"><h3>A · Risco de viés</h3><div class="scroll"><table class="tl" style="margin-top:10px"><thead><tr><th>Domínio</th><th>Julgamento</th><th>Justificativa</th></tr></thead><tbody>${DOM.map((d,j)=>row(d,j,'rob')).join('')}<tr><td><b>GLOBAL</b></td><td>${pill(o.rob)}</td><td></td></tr></tbody></table></div>
+  ${fld('Justificativa global — principais limitações',p+'.robR',{k})}</div>
+  <div class="card" style="margin-top:16px"><h3>B · Preocupações com a aplicabilidade</h3><div class="scroll"><table class="tl" style="margin-top:10px"><thead><tr><th>Domínio</th><th>Julgamento</th><th>Justificativa</th></tr></thead><tbody>${DOM.slice(0,3).map((d,j)=>row(d,j,'app')).join('')}<tr><td><b>GLOBAL</b></td><td>${pill(o.app)}</td><td></td></tr></tbody></table></div>
+  ${fld('Justificativa global — principais limitações',p+'.appR',{k})}</div>`}
+
+function rows(){const out=[];S.order.forEach(id=>{const s=S.studies[id];s.estimates.forEach((e,i)=>{out.push({s,e,i,o:estOverall(s,i)})})});return out}
+function vSummary(){
+  const R=rows(),sym={low:'+',high:'−',ii:'?'};
+  const dot=v=>`<span class="dot ${v||'none'}" title="${v?JL[v]:'Não julgado'}">${v?sym[v]:'·'}</span>`;
+  const bar=(lab,vals)=>{const n=vals.length||1,c=t=>vals.filter(v=>v===t).length;return`<div class="bar"><span>${esc(lab)}</span><div class="tr" title="Baixo ${c('low')} · Alto ${c('high')} · Info. insuf. ${c('ii')}">${['low','ii','high'].map(t=>`<i class="${t}" style="width:${c(t)/n*100}%"></i>`).join('')}</div></div>`};
+  const leg=`<div class="legend"><span>${dot('low')} Baixo</span><span>${dot('high')} Alto</span><span>${dot('ii')} Informação insuficiente</span><span>${dot('')} Não julgado</span></div>`;
+  return`<div class="qhead" style="margin-bottom:6px"><h2 class="sp">Resumo da avaliação</h2>
+  <button class="btn" data-act="png">Exportar PNG</button><button class="btn" data-act="csv">Exportar CSV</button></div>
+  <p class="mut sm" style="margin:0 0 18px">${R.length} estimativa${R.length===1?'':'s'} de ${new Set(R.map(r=>r.s.id)).size} estudo${new Set(R.map(r=>r.s.id)).size===1?'':'s'}.</p>
+  ${R.length?`<div class="card"><div class="scroll"><table class="tl"><thead><tr><th>Estudo · estimativa</th><th>Q</th><th class="grp">D1</th><th>D2</th><th>D3</th><th>D4</th><th>Global</th><th class="grp">A1</th><th>A2</th><th>A3</th><th>Global</th></tr></thead><tbody>
+  ${R.map(r=>`<tr><td><button class="btn ghost" style="padding:4px 0;min-height:32px;text-align:left" data-act="goto" data-a="${r.s.id}|${r.i}">${esc(slabel(r.s))}</button> <span class="mut sm">E${r.i+1}${r.e.result?' · '+esc(r.e.result.slice(0,40)):''}</span></td><td>${esc(qlabel(r.e.q))}</td>${DOM.map((d,j)=>`<td class="${j?'':'grp'}">${dot(eff(r.s,r.i,d.k).rob)}</td>`).join('')}<td>${dot(r.o.rob)}</td>${DOM.slice(0,3).map((d,j)=>`<td class="${j?'':'grp'}">${dot(eff(r.s,r.i,d.k).app)}</td>`).join('')}<td>${dot(r.o.app)}</td></tr>`).join('')}
+  </tbody></table></div>${leg}<p class="sm mut">D = domínio de risco de viés (1 Participantes, 2 Teste índice, 3 Condição-alvo, 4 Análise); A = preocupação com aplicabilidade.</p></div>
+  <div class="g2" style="gap:16px;margin-top:16px"><div class="card"><h3>Risco de viés</h3><div class="bars">${DOM.map((d,j)=>bar(`${j+1}. ${d.n}`,R.map(r=>eff(r.s,r.i,d.k).rob))).join('')}${bar('Global',R.map(r=>r.o.rob))}</div></div>
+  <div class="card"><h3>Aplicabilidade</h3><div class="bars">${DOM.slice(0,3).map((d,j)=>bar(`${j+1}. ${d.n}`,R.map(r=>eff(r.s,r.i,d.k).app))).join('')}${bar('Global',R.map(r=>r.o.app))}</div></div></div>
+  <p class="sm mut">Barras: proporção de estimativas com julgamento baixo (verde), informação insuficiente (âmbar) e alto (vermelho); o cinza corresponde a não julgadas.</p>`
+  :`<div class="empty"><h3>Nada para resumir ainda</h3><p>Avalie estimativas na aba Estudos.</p></div>`}`;
+}
+
+/* ---------- render ---------- */
+const main=document.getElementById('main');
+function render(){
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.r===ui.route));
+  if(ui.route==='estudos'&&!ui.sid&&S.order.length)ui.sid=S.order[0];
+  main.innerHTML=(ui.route==='resumo'?vSummary():vStudies())+
+   (ui.route==='estudos'&&st()&&ui.tab==='aval'?`<p class="sm" style="margin-top:20px"><label class="row" style="gap:6px"><input type="checkbox" data-act="en" ${ui.en?'checked':''}> Mostrar o texto original em inglês das perguntas sinalizadoras</label></p>`:'')+
+   `<p class="sm mut" style="margin-top:40px;border-top:1px solid var(--line);padding-top:14px">Baseado em QUADAS-3 v1.2 (Whiting PF et al. Ann Intern Med. 2026. doi:10.7326/ANNALS-25-02104). Tradução livre das perguntas para o português. Os dados ficam salvos neste navegador (e, dentro do Claude, também na sua conta); exporte em JSON para backup ou para compartilhar com o segundo revisor.</p>`;
+  saveLocal();
+}
+function route(){const h=location.hash.slice(1);ui.route=['estudos','resumo'].includes(h)?h:(ui.route==='resumo'?'resumo':'estudos');render()}
+addEventListener('hashchange',route);
+
+/* ---------- eventos ---------- */
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.dataset.p)return;
+  let v=t.type==='checkbox'?t.checked:t.value;setP(t.dataset.p,v);touch(t.dataset.k);
+  const s=st();if(!s)return;
+  if(t.dataset.p.includes('.flow.')||/\.(tp|fp|fn|tn)$/.test(t.dataset.p)){const fb=document.getElementById('flowbox');if(fb)fb.innerHTML=vFlow(s);
+    const m=t.dataset.p.match(/estimates\.(\d+)\./);if(m){const el=main.querySelector(`[data-acc="${m[1]}"]`);if(el)el.innerHTML=accHtml(accTxt(s.estimates[+m[1]]))}}
+  if(/\.(author|year)$/.test(t.dataset.p)){const b=main.querySelector('.sitem.on b');if(b)b.textContent=slabel(s);const h=main.querySelector('section>.qhead h2');if(h)h.textContent=slabel(s)}
+});
+document.addEventListener('change',ev=>{const t=ev.target;
+  if(t.dataset.act==='qf'){ui.qf=t.value;render()}
+  else if(t.dataset.act==='en'){ui.en=t.checked;render()}
+  else if(t.dataset.act==='domT'){const[i,k]=t.dataset.a.split('|');const e=st().estimates[+i];
+    if(t.checked){if(!e.domains.includes(k)){e.domains.push(k);e.a[k]=JSON.parse(JSON.stringify(st().estimates[0].a[k]))}}else e.domains=e.domains.filter(x=>x!==k);touch(st().id)}
+  else if(t.id==='fileIn'&&t.files[0]){t.files[0].text().then(txt=>{let d;try{d=JSON.parse(txt)}catch(e){toast('Arquivo JSON inválido');return}
+    if(!d||!d.review||!d.studies){toast('Arquivo não parece ser um projeto QUADAS-3');return}
+    modal(`<h3>Importar projeto</h3><p>Isto substitui a revisão atual (${S.order.length} estudo${S.order.length===1?'':'s'}) pelo conteúdo do arquivo (${(d.order||Object.keys(d.studies)).length} estudos). Exporte antes, se quiser manter uma cópia.</p><div class="row"><span class="sp"></span><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="doImport">Substituir</button></div>`,{d});t.value=''})}
+});
+let pending=null;
+const acts={
+ addQ(){S.review.questions.push(newQ());touch('review');render()},
+ delQ(i){ask(`Remover a pergunta Q${+i+1}?`,()=>{S.review.questions.splice(+i,1);touch('review');render()})},
+ tpl(a){const[i,k]=a.split('|');const g=IDEAL.find(x=>x[0]===k)[2];const p=`review.questions.${i}.ideal.${k}`;const cur=getP(p);setP(p,(cur?cur+'\n':'')+g.map(x=>'• '+x).join('\n'));touch('review');render()},
+ addS(){const s=newStudy();S.studies[s.id]=s;S.order.push(s.id);ui.sid=s.id;ui.tab='ref';ui.ei=0;touch(s.id);touch('review');render();const f=main.querySelector('input[data-p$=".author"]');if(f)f.focus()},
+ delS(){const s=st();ask(`Excluir “${slabel(s)}” e todas as suas avaliações?`,()=>{delete S.studies[s.id];S.order=S.order.filter(x=>x!==s.id);ui.sid=S.order[0]||null;touch(s.id);touch('review');render()})},
+ pick(id){ui.sid=id;ui.ei=0;render();scrollTo({top:0})},
+ tab(t){ui.tab=t;render();scrollTo({top:0})},
+ ei(i){ui.ei=+i;render()},
+ addE(){st().estimates.push(newEst());const e=st().estimates.at(-1);e.domains=[];touch(st().id);render()},
+ delE(i){ask(`Remover a Estimativa ${+i+1}?`,()=>{st().estimates.splice(+i,1);ui.ei=0;touch(st().id);render()})},
+ split(a){const[i,k]=a.split('|');const e=st().estimates[+i];e.domains.push(k);e.a[k]=JSON.parse(JSON.stringify(st().estimates[0].a[k]));touch(st().id);render()},
+ sq(a){const[i,k,q,v]=a.split('|');const x=st().estimates[+i].a[k];x.sq[+q]=x.sq[+q]===v?'':v;touch(st().id);rerender()},
+ jr(a){const[i,k,f,v]=a.split('|');const x=st().estimates[+i].a[k];x[f]=x[f]===v?'':v;touch(st().id);rerender()},
+ goto(a){const[id,i]=a.split('|');ui.sid=id;ui.ei=+i;ui.tab='aval';location.hash='estudos';render();scrollTo({top:0})},
+ exportJson(){const d={tool:'QUADAS-3 v1.2',exported:new Date().toLocaleString('pt-BR'),...S};download('quadas3-'+stamp()+'.json',JSON.stringify(d,null,2),'application/json')},
+ importJson(){document.getElementById('fileIn').click()},
+ doImport(){const d=pending.d;S={review:d.review,studies:d.studies,order:(d.order||Object.keys(d.studies)).filter(i=>d.studies[i])};migrate();ui.sid=S.order[0]||null;close();dirty.add('review');S.order.forEach(i=>dirty.add(i));touch('review');render();toast('Projeto importado')},
+ png(){const R=rows();if(!R.length){toast('Nada para exportar ainda');return}toPng(R).then(b=>download('quadas3-resumo-'+stamp()+'.png',b,'image/png'))},
+ csv(){download('quadas3-resumo-'+stamp()+'.csv',toCsv(),'text/csv')},
+ sample(){loadSample()},
+ close(){close()},
+ copy(){const ta=document.querySelector('.modal textarea');navigator.clipboard.writeText(ta.value).then(()=>toast('Copiado'),()=>{ta.select();toast('Selecione e copie com Ctrl+C')})},
+ yes(){const f=pending&&pending.fn;close();f&&f()}
+};
+function rerender(){const y=scrollY;render();scrollTo({top:y})}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-act]');if(!b||b.tagName==='SELECT'||b.type==='checkbox')return;const f=acts[b.dataset.act];if(f){ev.preventDefault();f(b.dataset.a)}});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&pending)close()});
+
+/* ---------- utilidades ---------- */
+const ov=document.getElementById('ov');
+function modal(html,ctx){pending=ctx||{};ov.innerHTML=`<div class="overlay" role="dialog" aria-modal="true"><div class="modal">${html}</div></div>`;const b=ov.querySelector('.btn.pri,.btn');b&&b.focus()}
+function close(){pending=null;ov.innerHTML=''}
+function ask(q,fn){modal(`<h3>${esc(q)}</h3><p class="mut">Esta ação não pode ser desfeita.</p><div class="row"><span class="sp"></span><button class="btn" data-act="close">Cancelar</button><button class="btn pri" data-act="yes" style="background:var(--high);border-color:var(--high)">Confirmar</button></div>`,{fn})}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+const stamp=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+async function download(name,text,type){
+  const inClaude=!!(window.claude&&window.claude.use);
+  if(inClaude){try{const dl=await window.claude.use('downloads');if(dl){await dl.save({filename:name,data:text});toast('Arquivo salvo');return}}catch(e){if(e&&e.code==='declined')return}}
+  else{try{const blob=text instanceof Blob?text:new Blob([text],{type:type+';charset=utf-8'});const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Download iniciado');return}catch(e){}}
+  if(text instanceof Blob){const u=URL.createObjectURL(text);modal(`<h3>${esc(name)}</h3><p class="sm mut">O download direto não está disponível aqui. Clique na imagem com o botão direito (ou mantenha pressionada no celular) e escolha “Salvar imagem”.</p><img src="${u}" alt="Resumo QUADAS-3" style="width:100%;border:1px solid var(--line);border-radius:8px"><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn pri" data-act="close">Fechar</button></div>`);return}
+  modal(`<h3>${esc(name)}</h3><p class="sm mut">O download direto não está disponível aqui. Copie o conteúdo e salve num arquivo com esse nome.</p><textarea readonly>${esc(text)}</textarea><div class="row" style="margin-top:12px"><span class="sp"></span><button class="btn" data-act="close">Fechar</button><button class="btn pri" data-act="copy">Copiar</button></div>`)}
+function toPng(R){
+  const C={ink:'#10131a',mut:'#5b6170',line:'#d9dce2',bg2:'#f4f5f7',bg3:'#e3e5ea',low:'#2f7d4f',high:'#c1121f',ii:'#c98a00'};
+  const F='"Hanken Grotesk",system-ui,Arial,sans-serif',FS='Literata,Georgia,serif';
+  const M=28,LW=340,QW=150,CW=62,GAP=18,RH=40,W=M*2+LW+QW+CW*5+GAP+CW*4;
+  const nb=5,bh=28,panelH=56+nb*bh+10;
+  const tableTop=96,tableH=RH+R.length*RH,legY=tableTop+tableH+28,barsTop=legY+44,H=barsTop+panelH+50;
+  const sc=2,cv=document.createElement('canvas');cv.width=W*sc;cv.height=H*sc;const x=cv.getContext('2d');x.scale(sc,sc);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);x.textBaseline='middle';
+  x.fillStyle=C.ink;x.font=`700 28px ${FS}`;x.fillText('QUADAS-3 · Resumo da avaliação',M,40);
+  const ns=new Set(R.map(r=>r.s.id)).size;x.fillStyle=C.mut;x.font=`14px ${F}`;x.fillText(`${R.length} estimativa${R.length===1?'':'s'} de ${ns} estudo${ns===1?'':'s'} · ${new Date().toLocaleDateString('pt-BR')}`,M,70);
+  const fit=(t,w)=>{t=String(t);if(x.measureText(t).width<=w)return t;while(t.length&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t+'…'};
+  const cols=[];let cx=M+LW+QW;for(let i=0;i<5;i++){cols.push(cx+CW/2);cx+=CW}cx+=GAP;for(let i=0;i<4;i++){cols.push(cx+CW/2);cx+=CW}
+  x.fillStyle=C.bg2;x.fillRect(M,tableTop,W-2*M,RH);
+  x.fillStyle=C.ink;x.font=`600 13px ${F}`;x.textAlign='left';x.fillText('Estudo · estimativa',M+10,tableTop+RH/2);x.textAlign='center';x.fillText('Pergunta',M+LW+QW/2,tableTop+RH/2);
+  ['D1','D2','D3','D4','Global','A1','A2','A3','Global'].forEach((h,i)=>x.fillText(h,cols[i],tableTop+RH/2));
+  const sym={low:'+',high:'−',ii:'?'};
+  const dot=(cx,cy,v)=>{x.beginPath();x.arc(cx,cy,12,0,Math.PI*2);x.fillStyle=v?C[v]:C.bg3;x.fill();x.fillStyle=v?'#fff':C.mut;x.font=`700 15px ${F}`;x.textAlign='center';x.fillText(v?sym[v]:'·',cx,cy+1)};
+  R.forEach((r,k)=>{const y=tableTop+RH*(k+1),cy=y+RH/2;
+    x.strokeStyle=C.line;x.lineWidth=1;x.beginPath();x.moveTo(M,y+RH);x.lineTo(W-M,y+RH);x.stroke();
+    x.textAlign='left';x.fillStyle=C.ink;x.font=`500 14px ${F}`;const nm=fit(slabel(r.s),LW-80);x.fillText(nm,M+10,cy);
+    const w=x.measureText(nm).width;x.fillStyle=C.mut;x.font=`13px ${F}`;x.fillText(fit(' E'+(r.i+1)+(r.e.result?' · '+r.e.result:''),LW-24-w),M+10+w,cy);
+    x.textAlign='center';x.fillStyle=C.ink;x.font=`13px ${F}`;x.fillText(fit(qlabel(r.e.q),QW-8),M+LW+QW/2,cy);
+    const v=[...DOM.map(d=>eff(r.s,r.i,d.k).rob),r.o.rob,...DOM.slice(0,3).map(d=>eff(r.s,r.i,d.k).app),r.o.app];v.forEach((z,i)=>dot(cols[i],cy,z))});
+  x.strokeStyle=C.line;x.lineWidth=2;[cols[0]-CW/2,cols[5]-CW/2].forEach(lx=>{x.beginPath();x.moveTo(lx,tableTop);x.lineTo(lx,tableTop+tableH);x.stroke()});
+  let lx=M;[['low','Baixo'],['high','Alto'],['ii','Informação insuficiente'],['','Não julgado']].forEach(([v,l])=>{dot(lx+12,legY,v);x.textAlign='left';x.fillStyle=C.ink;x.font=`13px ${F}`;x.fillText(l,lx+30,legY);lx+=30+x.measureText(l).width+26});
+  x.fillStyle=C.mut;x.textAlign='right';x.fillText('D = risco de viés · A = aplicabilidade',W-M,legY);
+  const pw=(W-2*M-24)/2;
+  const panel=(px,title,items)=>{x.textAlign='left';x.fillStyle=C.ink;x.font=`600 18px ${FS}`;x.fillText(title,px,barsTop+16);
+    items.forEach(([lab,vals],i)=>{const y=barsTop+44+i*bh,n=vals.length||1;x.fillStyle=C.ink;x.font=`13px ${F}`;x.fillText(lab,px,y+10);
+      const bx=px+150,bw=pw-150;x.fillStyle=C.bg3;x.fillRect(bx,y,bw,20);let ox=bx;['low','ii','high'].forEach(t=>{const ww=bw*vals.filter(z=>z===t).length/n;x.fillStyle=C[t];x.fillRect(ox,y,ww,20);ox+=ww})})};
+  panel(M,'Risco de viés',[...DOM.map((d,j)=>[`${j+1}. ${d.n}`,R.map(r=>eff(r.s,r.i,d.k).rob)]),['Global',R.map(r=>r.o.rob)]]);
+  panel(M+pw+24,'Aplicabilidade',[...DOM.slice(0,3).map((d,j)=>[`${j+1}. ${d.n}`,R.map(r=>eff(r.s,r.i,d.k).app)]),['Global',R.map(r=>r.o.app)]]);
+  x.textAlign='left';x.fillStyle=C.mut;x.font=`12px ${F}`;x.fillText('Domínios: 1 Participantes · 2 Teste índice · 3 Condição-alvo · 4 Análise. QUADAS-3 (Whiting PF et al. Ann Intern Med. 2026).',M,H-22);
+  return document.fonts.ready.then(()=>new Promise(r=>cv.toBlob(r,'image/png')))}
+function toCsv(){const c=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const h=['Estudo','Referencia','Estimativa','Pergunta','Resultado','VP','FP','FN','VN','Sensibilidade','Especificidade',...DOM.flatMap((d,j)=>[`D${j+1} ${d.n} - risco`,`D${j+1} justificativa`]),'Risco global','Justificativa global',...DOM.slice(0,3).flatMap((d,j)=>[`A${j+1} ${d.n} - aplicabilidade`,`A${j+1} justificativa`]),'Aplicabilidade global','Justificativa aplicabilidade'];
+  const L=[h.map(c).join(',')];
+  rows().forEach(({s,e,i,o})=>{const a=accTxt(e);L.push([slabel(s),s.ref,i+1,qlabel(e.q),e.result,e.tp,e.fp,e.fn,e.tn,a?pct(a.se[0]):'',a?pct(a.sp[0]):'',...DOM.flatMap(d=>{const x=eff(s,i,d.k);return[JL[x.rob]||'',x.robR]}),JL[o.rob]||'',e.overall.robR,...DOM.slice(0,3).flatMap(d=>{const x=eff(s,i,d.k);return[JL[x.app]||'',x.appR]}),JL[o.app]||'',e.overall.appR].map(c).join(','))});
+  return'﻿'+L.join('\r\n')}
+function loadSample(){
+  const q=newQ();Object.assign(q,{text:'Qual a acurácia do D-dímero quantitativo (ponto de corte 500 ng/mL) para trombose venosa profunda proximal em adultos ambulatoriais com suspeita clínica?',pop:'Adultos ambulatoriais com suspeita de TVP',idx:'D-dímero quantitativo (ELISA rápido)',tc:'TVP proximal'});
+  q.ideal={objective:'Avaliar o D-dímero como teste de exclusão inicial antes da ultrassonografia.',participants:'Adultos consecutivos atendidos no pronto-atendimento com suspeita de TVP, sem anticoagulação prévia.',index:'D-dímero ELISA rápido, limiar 500 ng/mL pré-especificado, interpretado sem acesso à ultrassonografia.',target:'Ultrassonografia de compressão em todos, com seguimento de 3 meses nos negativos.',analysis:'Todos os participantes incluídos; unidade de análise = participante.'};
+  S.review={title:'Exemplo — D-dímero para TVP',questions:[q]};
+  const s=newStudy();Object.assign(s,{author:'Estudo exemplo',year:'2019'});
+  Object.assign(s.flow,{eligible:'612',enrolled:'540',exclBefore:'72',exclWhy:'anticoagulação prévia',gotIndex:'540',uninterp:'6',gotRef:'512',noRef:'22',noRefWhy:'perda de seguimento'});
+  Object.assign(s.estimates[0],{q:'Q1 — D-dímero para TVP proximal',tp:'88',fp:'214',fn:'5',tn:'205',result:'Sens 94,6% e Esp 48,9%',participants:'Adultos ambulatoriais',index:'D-dímero ELISA',threshold:'500 ng/mL',target:'TVP proximal',ref:'US de compressão',unit:'Participante',analysis:'512 com padrão de referência'});
+  S.studies={[s.id]:s};S.order=[s.id];ui.sid=s.id;touch('review');touch(s.id);render();toast('Exemplo carregado — dados fictícios')}
+
+route();
+setTimeout(connect,0);
+}
+</script>
+</body>
+</html>

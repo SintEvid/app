@@ -1,0 +1,209 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RoB 2 passo a passo</title>
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#12263a;--mut:#5b6b7b;--acc:#1f5fbf;--bd:#cbd5e1;--soft:#e4ebf3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1621;--card:#16212f;--ink:#e6edf5;--mut:#93a4b6;--acc:#6ea8fe;--bd:#2a3a4d;--soft:#1e2c3d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1621;--card:#16212f;--ink:#e6edf5;--mut:#93a4b6;--acc:#6ea8fe;--bd:#2a3a4d;--soft:#1e2c3d;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.25rem;margin:0}h2{font-size:1.2rem;margin:.2rem 0 .8rem}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:12px}
+.prog{display:flex;gap:4px;margin-bottom:12px}.prog i{flex:1;height:6px;border-radius:3px;background:var(--bd)}.prog i.on{background:var(--acc)}
+.q{padding:12px 0;border-top:1px solid var(--bd)}.q:first-of-type{border-top:0}
+.q p{margin:0 0 8px}.q b{color:var(--mut);font-weight:600;margin-right:6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+button,input,select{font:inherit;color:inherit}select{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;max-width:50%}
+.o{padding:8px 12px;border:1px solid var(--bd);background:var(--card);border-radius:8px;cursor:pointer;min-height:40px}
+.o.sel{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn{padding:10px 16px;border-radius:8px;border:1px solid var(--acc);background:var(--acc);color:#fff;font-weight:600;cursor:pointer;min-height:44px}
+.btn.sec{background:transparent;color:var(--acc)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text]{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.res{padding:10px 12px;border-radius:8px;margin-top:8px;font-weight:600}
+.chip{display:inline-block;padding:3px 10px;border-radius:12px;font-weight:600;font-size:.85rem}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+.tl td,.tl th{padding:3px;text-align:center;font-size:.85rem}.tl td:first-child,.tl th:first-child{text-align:left;padding-right:10px}
+.tl .sq{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700}
+.bar{display:flex;height:26px;border-radius:4px;overflow:hidden;background:var(--soft)}.bar span{display:flex;align-items:center;justify-content:center;font-size:.8rem;font-weight:600}
+.br{display:grid;grid-template-columns:110px 1fr;gap:8px;align-items:center;margin:6px 0;font-size:.85rem}
+.art{font-family:Georgia,"Times New Roman",serif;font-size:.9rem}
+.art th,.art td{border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:5px 8px;text-align:center}
+.art th{background:transparent}.art td:first-child,.art th:first-child{text-align:left}
+.art tbody td{border-top:0;border-bottom:1px solid var(--bd)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden}.seg button{border:0;padding:6px 12px;background:transparent;cursor:pointer}.seg .sel{background:var(--acc);color:#fff}
+.small{font-size:.85rem;color:var(--mut)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd)}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1>RoB 2 passo a passo</h1><button class="btn sec" data-a="res">Resultados</button></div>
+<div id="app"></div>
+<p class="small">Baseado em Sterne et al., BMJ 2019;366:l4898. ERC paralelo, efeito da atribuição (ITT). Os julgamentos são sugestões do algoritmo; revise com um segundo avaliador.</p>
+</main>
+<script>
+var Y=function(v){return v=="S"||v=="PS"},N=function(v){return v=="N"||v=="PN"};
+var DOM=[
+{k:"D1",n:"Processo de randomização",q:["1.1","1.2","1.3"]},
+{k:"D2",n:"Desvios das intervenções pretendidas",q:["2.1","2.2","2.3","2.4","2.5","2.6","2.7"]},
+{k:"D3",n:"Dados de desfecho ausentes",q:["3.1","3.2","3.3","3.4"]},
+{k:"D4",n:"Mensuração do desfecho",q:["4.1","4.2","4.3","4.4","4.5"]},
+{k:"D5",n:"Seleção do resultado relatado",q:["5.1","5.2","5.3"]}];
+var QT={"1.1":"A sequência de alocação foi aleatória?","1.2":"A sequência de alocação ficou oculta até a inclusão e a alocação dos participantes?","1.3":"Diferenças basais entre os grupos sugerem problema na randomização?",
+"2.1":"Os participantes sabiam a qual intervenção foram alocados durante o estudo?","2.2":"Os profissionais que aplicaram a intervenção sabiam a alocação?","2.3":"Houve desvios da intervenção pretendida por causa do contexto do estudo?","2.4":"Esses desvios provavelmente afetaram o desfecho?","2.5":"Esses desvios foram balanceados entre os grupos?","2.6":"Foi usada análise apropriada para estimar o efeito da atribuição (ITT)?","2.7":"A falha em analisar conforme randomizado teve impacto substancial no resultado?",
+"3.1":"Havia dados do desfecho para todos ou quase todos os randomizados?","3.2":"Há evidência de que o resultado não é viesado pelos dados ausentes?","3.3":"A ausência de dados pode depender do valor verdadeiro do desfecho?","3.4":"É provável que a ausência de dados dependeu do valor verdadeiro?",
+"4.1":"O método de mensuração do desfecho foi inadequado?","4.2":"A mensuração ou verificação do desfecho diferiu entre os grupos?","4.3":"Os avaliadores do desfecho sabiam a intervenção recebida?","4.4":"A avaliação pode ter sido influenciada por esse conhecimento?","4.5":"É provável que a avaliação tenha sido influenciada?",
+"5.1":"A análise seguiu um plano pré-especificado, finalizado antes de os dados não cegados estarem disponíveis?","5.2":"O resultado numérico foi escolhido entre várias mensurações elegíveis do desfecho?","5.3":"O resultado numérico foi escolhido entre várias análises elegíveis?"};
+var OP=[["S","Sim"],["PS","Provavelmente sim"],["PN","Provavelmente não"],["N","Não"],["SI","Sem informação"]];
+var LV=["","Baixo","Algumas preocupações","Alto"],SY=["","+","−","×"],BG=["","#02c100","#e2df07","#bf0000"],FG=["","#06310a","#2b2900","#fff"];
+
+function calc(A){
+ var g=function(x){return typeof x=="function"?x():x};
+ var sw=function(k,y,n,i){if(i===undefined)i=y;var v=A[k];return !v?null:g(Y(v)?y:N(v)?n:i)};
+ var mx=function(a,b){return a==null||b==null?null:Math.max(a,b)};
+ var E=function(){return sw("1.3",3,2,3)};
+ var d1=sw("1.2",function(){return sw("1.1",function(){return sw("1.3",2,1,1)},function(){return sw("1.3",3,2,2)})},E,E);
+ var t5=function(){return sw("2.5",2,3,3)},t4=function(){return sw("2.4",t5,1)};
+ var p1=!A["2.1"]||!A["2.2"]?null:(N(A["2.1"])&&N(A["2.2"])?1:sw("2.3",t4,1));
+ var t7=function(){return sw("2.7",3,2,3)},p2=sw("2.6",1,t7,t7);
+ var d2=p1==3||p2==3?3:mx(p1,p2);
+ var u4=function(){return sw("3.4",3,2,3)},u3=function(){return sw("3.3",u4,1)},u2=function(){return sw("3.2",1,u3,u3)};
+ var d3=sw("3.1",1,u2,u2);
+ var d4;
+ if(Y(A["4.1"])||Y(A["4.2"]))d4=3;else if(!A["4.1"]||!A["4.2"])d4=null;else{
+  var f5=function(){return sw("4.5",3,2,3)},f4=function(){return sw("4.4",f5,1)},core=sw("4.3",f4,1);
+  d4=core==null?null:(A["4.1"]=="SI"||A["4.2"]=="SI"?Math.max(2,core):core)}
+ var d5=Y(A["5.2"])||Y(A["5.3"])?3:(!A["5.1"]||!A["5.2"]||!A["5.3"]?null:(Y(A["5.1"])&&N(A["5.2"])&&N(A["5.3"])?1:2));
+ return [d1,d2,d3,d4,d5];
+}
+function glob(r){return r.indexOf(3)>-1?3:r.indexOf(null)>-1?null:r.indexOf(2)>-1?2:1}
+function fin(s){var m=s.m||{},r=calc(s.a).map(function(v,i){return m[i]||v});return r.concat([m.g||glob(r)])}
+function sel(k,v){return '<select data-k="'+k+'" aria-label="Ajuste manual">'+[["","Automático"],[1,"Baixo"],[2,"Algumas preocupações"],[3,"Alto"]].map(function(o){return '<option value="'+o[0]+'"'+(String(v||"")==String(o[0])?" selected":"")+'>'+o[1]+'</option>'}).join("")+'</select>'}
+function show(q,A){
+ var a=function(k){return !!A[k]};
+ var s23=function(){return a("2.1")&&a("2.2")&&!(N(A["2.1"])&&N(A["2.2"]))};
+ var s24=function(){return s23()&&a("2.3")&&!N(A["2.3"])},s25=function(){return s24()&&a("2.4")&&!N(A["2.4"])};
+ var s32=function(){return a("3.1")&&!Y(A["3.1"])},s33=function(){return s32()&&a("3.2")&&!Y(A["3.2"])},s34=function(){return s33()&&a("3.3")&&!N(A["3.3"])};
+ var s42=function(){return a("4.1")&&!Y(A["4.1"])},s43=function(){return s42()&&a("4.2")&&!Y(A["4.2"])};
+ var s44=function(){return s43()&&a("4.3")&&!N(A["4.3"])},s45=function(){return s44()&&a("4.4")&&!N(A["4.4"])};
+ var m={"2.3":s23,"2.4":s24,"2.5":s25,"2.7":function(){return a("2.6")&&!Y(A["2.6"])},"3.2":s32,"3.3":s33,"3.4":s34,"4.2":s42,"4.3":s43,"4.4":s44,"4.5":s45};
+ return m[q]?m[q]():true;
+}
+
+var S=load()||{st:[{n:"",o:"",a:{}}],c:0,p:0,v:"w"};
+function load(){try{return JSON.parse(localStorage.getItem("rob2"))}catch(e){return null}}
+function save(){try{localStorage.setItem("rob2",JSON.stringify(S))}catch(e){}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function chip(v){return v?'<span class="chip" style="background:'+BG[v]+';color:'+FG[v]+'">'+LV[v]+'</span>':'<span class="chip" style="background:var(--soft)">Aguardando respostas</span>'}
+function cur(){return S.st[S.c]}
+function done(){return S.st.filter(function(s){return s.n&&fin(s)[5]!=null})}
+
+function render(){
+ save();var h="";
+ if(S.v=="w"){
+  var s=cur(),p=S.p;
+  h+='<div class="prog">'+[0,1,2,3,4,5,6].map(function(i){return '<i class="'+(i<=p?"on":"")+'"></i>'}).join("")+'</div><div class="card">';
+  if(p==0){
+   h+='<h2>Estudo e desfecho</h2><p class="small">O RoB 2 avalia cada desfecho separadamente. Informe o estudo e o resultado que você vai avaliar.</p>'+
+   '<label for="n">Estudo (autor, ano)</label><input type="text" id="n" value="'+esc(s.n)+'" placeholder="Ex.: Silva 2019">'+
+   '<label for="o">Desfecho avaliado</label><input type="text" id="o" value="'+esc(s.o)+'" placeholder="Ex.: Dor (EVA) em 12 semanas">';
+  }else if(p<=5){
+   var d=DOM[p-1],r=calc(s.a)[p-1];
+   h+='<h2>'+d.k+' · '+d.n+'</h2>';
+   d.q.forEach(function(q){
+    if(!show(q,s.a))return;
+    h+='<div class="q"><p><b>'+q+'</b>'+QT[q]+'</p><div class="opts">'+OP.map(function(o){return '<button class="o'+(s.a[q]==o[0]?" sel":"")+'" data-a="ans" data-q="'+q+'" data-v="'+o[0]+'">'+o[1]+'</button>'}).join("")+'</div></div>';
+   });
+   h+='<div class="res" style="background:var(--soft)">Julgamento do domínio: '+chip(r)+'</div>';
+  }else{
+   var r=fin(s),m=s.m||{};
+   h+='<h2>'+esc(s.n)+'</h2><p class="small">'+esc(s.o)+'. Se discordar do algoritmo, ajuste o julgamento nas listas abaixo.</p>';
+   DOM.forEach(function(d,i){h+='<div class="row"><span>'+d.k+' · '+d.n+'<br>'+chip(r[i])+'</span>'+sel(i,m[i])+'</div>'});
+   h+='<div class="row"><span><b>Risco de viés global</b><br>'+chip(r[5])+'</span>'+sel("g",m.g)+'</div>';
+  }
+  h+='</div><div class="nav">';
+  if(p>0)h+='<button class="btn sec" data-a="back">Voltar</button>';else h+='<span></span>';
+  if(p<6)h+='<button class="btn" id="next" data-a="next"'+(nextOk()?"":" disabled")+'>Próximo</button>';
+  else h+='<span><button class="btn sec" data-a="add">Avaliar outro estudo</button> <button class="btn" data-a="res">Ver resultados</button></span>';
+  h+='</div>';
+ }else h=results();
+ $app.innerHTML=h;
+}
+function nextOk(){var s=cur();return S.p==0?!!s.n.trim():calc(s.a)[S.p-1]!=null}
+
+var mode="t";
+function cell(v,sym){return '<td style="background:'+BG[v]+';color:'+FG[v]+';font-weight:600">'+(sym?SY[v]:LV[v])+'</td>'}
+function results(){
+ var D=done();
+ if(!D.length)return '<div class="card"><h2>Resultados</h2><p>Complete a avaliação de ao menos um estudo para ver as figuras e a tabela.</p><button class="btn" data-a="wiz">Voltar à avaliação</button></div>';
+ var R=D.map(fin),adj=D.some(function(s){var m=s.m||{};return m[0]||m[1]||m[2]||m[3]||m[4]||m.g});
+ var h='<div class="card"><h2>Gráfico semáforo</h2><div class="wrap"><table class="tl"><tr><th></th>'+DOM.map(function(d){return '<th>'+d.k+'</th>'}).join("")+'<th>Global</th></tr>';
+ D.forEach(function(s,i){h+='<tr><td>'+esc(s.n)+'</td>'+R[i].map(function(v){return '<td><span class="sq" style="background:'+BG[v]+';color:'+FG[v]+'">'+SY[v]+'</span></td>'}).join("")+'</tr>'});
+ h+='</table></div><p class="small">+ baixo risco · − algumas preocupações · × alto risco</p></div>';
+ h+='<div class="card"><h2>Resumo por domínio</h2>';
+ DOM.map(function(d){return d.k}).concat(["Global"]).forEach(function(k,j){
+  var c=[0,0,0,0];R.forEach(function(r){c[r[j]]++});
+  h+='<div class="br"><span>'+k+'</span><div class="bar">'+[1,2,3].map(function(v){return c[v]?'<span style="width:'+c[v]/R.length*100+'%;background:'+BG[v]+';color:'+FG[v]+'">'+Math.round(c[v]/R.length*100)+'%</span>':""}).join("")+'</div></div>';
+ });
+ h+='<p class="small">Verde: baixo risco · amarelo: algumas preocupações · vermelho: alto risco (n = '+R.length+').</p></div>';
+ h+='<div class="card"><h2>Tabela para o artigo</h2><div class="seg" role="group"><button data-a="m" data-m="t" class="'+(mode=="t"?"sel":"")+'">Texto</button><button data-a="m" data-m="s" class="'+(mode=="s"?"sel":"")+'">Símbolos</button></div>'+
+ '<div class="wrap art" style="margin-top:12px"><table id="art"><caption style="text-align:left;padding-bottom:6px"><b>Tabela 1.</b> Risco de viés dos estudos incluídos, avaliado pela ferramenta Cochrane RoB 2.</caption><thead><tr><th>Estudo</th><th>Desfecho</th>'+DOM.map(function(d){return '<th>'+d.k+'</th>'}).join("")+'<th>Global</th></tr></thead><tbody>';
+ D.forEach(function(s,i){h+='<tr><td>'+esc(s.n)+'</td><td>'+esc(s.o)+'</td>'+R[i].map(function(v){return cell(v,mode=="s")}).join("")+'</tr>'});
+ h+='</tbody></table><p style="font-size:.8rem;margin:6px 0 0">D1: processo de randomização; D2: desvios das intervenções pretendidas; D3: dados de desfecho ausentes; D4: mensuração do desfecho; D5: seleção do resultado relatado.'+(mode=="s"?' + = baixo risco; − = algumas preocupações; × = alto risco.':'')+(adj?' Alguns julgamentos foram ajustados manualmente pelos avaliadores.':'')+' Fonte: Sterne et al., BMJ 2019;366:l4898.</p></div>'+
+ '<p style="margin:12px 0 0"><button class="btn" data-a="copy">Copiar tabela</button> <button class="btn sec" data-a="csv">Baixar CSV (Excel)</button> <button class="btn sec" data-a="html">Baixar HTML (Word)</button></p><p class="small" id="msg"></p></div>';
+ h+='<div class="card"><h2>Estudos avaliados</h2>'+S.st.map(function(s,i){return '<div class="row"><span>'+esc(s.n||"(sem nome)")+' <span class="small">'+esc(s.o)+'</span></span><span><button class="o" data-a="edit" data-i="'+i+'">Editar</button> <button class="o" data-a="del" data-i="'+i+'">Excluir</button></span></div>'}).join("")+
+ '<p><button class="btn sec" data-a="add">Avaliar outro estudo</button></p></div>';
+ return h;
+}
+
+document.addEventListener("click",function(e){
+ var b=e.target.closest("[data-a]");if(!b)return;var a=b.dataset.a,s=cur();
+ if(a=="ans"){s.a[b.dataset.q]=b.dataset.v}
+ else if(a=="next"){S.p++}else if(a=="back"){S.p--}
+ else if(a=="res"){S.v="r"}else if(a=="wiz"){S.v="w"}
+ else if(a=="add"){S.st.push({n:"",o:"",a:{}});S.c=S.st.length-1;S.p=0;S.v="w"}
+ else if(a=="edit"){S.c=+b.dataset.i;S.p=1;S.v="w"}
+ else if(a=="del"){S.st.splice(+b.dataset.i,1);if(!S.st.length)S.st=[{n:"",o:"",a:{}}];S.c=Math.min(S.c,S.st.length-1)}
+ else if(a=="m"){mode=b.dataset.m}
+ else if(a=="csv"||a=="html"){dl(a);return}
+ else if(a=="copy"){var t=document.getElementById("art"),m=document.getElementById("msg"),r=document.createRange();r.selectNode(t);var sel=getSelection();sel.removeAllRanges();sel.addRange(r);
+  var ok=false;try{ok=document.execCommand("copy")}catch(x){}m.textContent=ok?"Tabela copiada. Cole no Word ou no Google Docs.":"Não foi possível copiar. A tabela está selecionada: use Copiar no menu do aparelho.";return}
+ render();window.scrollTo(0,0);
+});
+document.addEventListener("input",function(e){
+ var s=cur();if(e.target.id=="n"){s.n=e.target.value}else if(e.target.id=="o"){s.o=e.target.value}else return;
+ save();var n=document.getElementById("next");if(n)n.disabled=!nextOk();
+});
+document.addEventListener("change",function(e){var k=e.target.dataset&&e.target.dataset.k;if(k===undefined)return;var s=cur();s.m=s.m||{};var v=e.target.value;if(v)s.m[k]=+v;else delete s.m[k];render()});
+function dl(kind){
+ var D=done(),R=D.map(fin),m=document.getElementById("msg"),sym=mode=="s",name,data;
+ var hd=["Estudo","Desfecho"].concat(DOM.map(function(d){return d.k}),["Global"]);
+ var txt=function(v){return sym?SY[v]:LV[v]};
+ if(kind=="csv"){
+  var q=function(t){return '"'+String(t).replace(/"/g,'""')+'"'};
+  data="\ufeff"+[hd].concat(D.map(function(s,i){return [s.n,s.o].concat(R[i].map(txt))})).map(function(r){return r.map(q).join(";")}).join("\r\n");name="rob2_tabela.csv";
+ }else{
+  data='<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Tabela RoB 2</title><style>body{font-family:Georgia,serif;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #888;padding:5px 8px;text-align:center}td:first-child,th:first-child{text-align:left}</style></head><body>'+document.getElementById("art").parentNode.innerHTML+'</body></html>';name="rob2_tabela.html";
+ }
+ m.textContent="";
+ var direct=function(){var b=new Blob([data],{type:kind=="csv"?"text/csv;charset=utf-8":"text/html;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent="Arquivo gerado. Veja a pasta de downloads."};
+ if(typeof claude=="undefined"||!claude.use){direct();return}
+ claude.use("downloads").then(function(d){if(!d){direct();return}
+  return d.save({filename:name,data:data}).then(function(){m.textContent="Arquivo salvo."})}).catch(function(e){m.textContent=e&&e.code=="declined"?"Download cancelado.":"Não foi possível baixar. Use Copiar tabela."});
+}
+var $app=document.getElementById("app");render();
+</script>
+</body>
+</html>
+
+</body></html>

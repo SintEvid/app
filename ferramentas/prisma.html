@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fluxograma PRISMA 2020 em português</title>
+<meta name="claude:search" content="Ferramenta para montar o fluxograma PRISMA 2020 de revisões sistemáticas em português do Brasil. A pessoa preenche as contagens de registros, confere a consistência dos números e baixa a figura em SVG, PNG ou PDF. Diagrama com balões amarelos e faixas laterais azul-claras. Também conhecido como diagrama de fluxo PRISMA.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600&family=Source+Serif+4:wght@600;700&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f4f7f9;--ink:#14213d;--mut:#526179;--acc:#0b7285;--card:#fff;--line:#d3dce4;--soft:#e3eef2;--warn:#a33a00;--ok:#1b7a3d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--ink:#e6edf3;--mut:#9fb0c3;--acc:#4fb3c8;--card:#17212c;--line:#2b3a4a;--soft:#1d2d3a;--warn:#ff9d66;--ok:#6ad08a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1720;--ink:#e6edf3;--mut:#9fb0c3;--acc:#4fb3c8;--card:#17212c;--line:#2b3a4a;--soft:#1d2d3a;--warn:#ff9d66;--ok:#6ad08a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 clamp(1.6rem,3.4vw,2.4rem)/1.15 "Source Serif 4",Georgia,serif;margin:8px 0 6px}
+h2{font:600 1.25rem "Source Serif 4",Georgia,serif;margin:0 0 10px}
+.lead{color:var(--mut);max-width:70ch;margin:0 0 18px}
+.cfg{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px}
+label{display:block;font-size:.92rem;color:var(--mut)}
+select,input[type=text],input[inputmode]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;width:100%}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cfg label{min-width:260px;flex:1}
+[role=tablist]{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
+[role=tab]{font:600 1rem inherit;font-family:inherit;background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;padding:10px 18px;color:var(--mut);cursor:pointer;white-space:nowrap}
+[role=tab][aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+.grid{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:22px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--line);border-radius:8px;margin:0 0 12px;padding:10px 12px 12px;background:var(--card)}
+legend{font-weight:600;padding:0 6px}
+fieldset label{margin-top:8px}
+.rs{display:grid;grid-template-columns:1fr 70px 34px;gap:6px;margin-top:8px}
+button.b{font:600 .95rem inherit;font-family:inherit;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px 14px;cursor:pointer}
+button.g{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.x{background:none;border:1px solid var(--line);color:var(--mut);border-radius:6px;cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.figbox{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto}
+.figbox svg{display:block;height:auto;max-width:none}
+.chk{margin:10px 0 0;padding:0;list-style:none;font-size:.92rem}
+.chk li{padding:3px 0}.chk .w{color:var(--warn)}.chk .o{color:var(--ok)}
+.paper{background:#fff;color:#000;border:1px solid var(--line);border-radius:8px;padding:18px;overflow-x:auto}
+.paper table{border-collapse:collapse;width:100%;font:13.5px/1.45 "Times New Roman",serif;color:#000}
+.paper caption{text-align:left;font-weight:400;padding-bottom:8px}
+.paper th,.paper td{font-weight:400;padding:3px 10px;text-align:left;vertical-align:top}
+.paper thead tr{border-top:1.5px solid #000;border-bottom:1px solid #000}
+.paper tbody tr:last-child{border-bottom:1.5px solid #000}
+.paper .num{text-align:right;white-space:nowrap}.paper .hd{font-style:italic}.paper .l1{padding-left:26px}
+.paper .nt{font-size:12px;margin-top:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:8px}
+.chkl{display:flex;gap:8px;align-items:center;color:var(--ink)}
+.chkl input{width:auto}
+#msg{min-height:1.6em;color:var(--acc);font-weight:600;margin:0 0 10px}
+textarea{width:100%;font:12.5px/1.4 ui-monospace,Menlo,monospace;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+footer{margin-top:32px;color:var(--mut);font-size:.88rem;max-width:90ch}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Fluxograma PRISMA 2020</h1>
+<p class="lead">Preencha as contagens da sua revisão sistemática, confira a consistência dos números e exporte a figura pronta para o artigo. Texto traduzido para o português do Brasil a partir dos modelos oficiais do PRISMA 2020.</p>
+
+<div class="cfg">
+<label>Tipo de revisão
+<select id="type"><option value="new">Nova revisão sistemática</option><option value="upd">Atualização de revisão sistemática</option></select></label>
+<label>Fontes de busca
+<select id="src"><option value="one">Somente bases de dados e registros</option><option value="two">Bases de dados, registros e outras fontes</option></select></label>
+</div>
+
+<div role="tablist" aria-label="Seções">
+<button role="tab" aria-selected="true" data-t="diag">Diagrama</button>
+<button role="tab" aria-selected="false" data-t="exp">Exportar</button>
+</div>
+<p id="msg" role="status"></p>
+
+<section id="p-diag">
+<div class="grid">
+<div>
+<div class="row"><button class="b" id="ex">Preencher com exemplo</button><button class="b g" id="clr">Limpar</button></div>
+<div id="form"></div>
+<ul class="chk" id="chk"></ul>
+</div>
+<div><div class="figbox" id="fig1"></div></div>
+</div>
+</section>
+
+<section id="p-exp" hidden>
+<h2>Figura para publicação</h2>
+<div class="opts">
+<label>Largura da figura<select id="mm"><option value="85">1 coluna (85 mm)</option><option value="120">1,5 coluna (120 mm)</option><option value="180" selected>2 colunas (180 mm)</option></select></label>
+<label>Resolução do PNG e PDF<select id="dpi"><option value="300" selected>300 dpi</option><option value="600">600 dpi</option></select></label>
+</div>
+<div class="opts">
+<label class="chkl"><input type="checkbox" id="ct" checked> Incluir fonte e licença</label>
+<label class="chkl"><input type="checkbox" id="tr"> Fundo transparente (PNG e SVG)</label>
+</div>
+<div class="row"><button class="b" data-a="svg">Baixar SVG (vetorial)</button><button class="b" data-a="png">Baixar PNG</button><button class="b" data-a="pdf">Baixar PDF</button></div>
+<div class="figbox" id="fig2" style="margin:12px 0 26px"></div>
+<p style="color:var(--mut);font-size:.9rem">Prefira o SVG ou o PDF quando a revista pedir figura vetorial; para PNG, 300 dpi atende à maioria das revistas.</p>
+</section>
+
+<footer>Fonte: Page MJ, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ 2021;372:n71. doi: <a href="https://doi.org/10.1136/bmj.n71">10.1136/bmj.n71</a>. Modelos de diagrama licenciados sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Tradução e adaptação para o português do Brasil feitas para esta ferramenta, sem validação oficial dos autores do PRISMA; se a revista exigir a versão oficial, confira em prisma-statement.org.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const FL={pS:'Estudos incluídos na versão anterior da revisão',pR:'Relatórios incluídos na versão anterior (opcional)',reg:'Registros (opcional)',dup:'Registros duplicados removidos',web:'Sites',org:'Organizações',cit:'Busca em citações',scr:'Registros para triagem',exs:'Registros excluídos',sou:'Registros selecionados para leitura de texto completo',nr:'Relatórios não recuperados',ass:'Registros avaliados de acordo com os critérios de elegibilidade',sou2:'Registros selecionados para leitura de texto completo',nr2:'Relatórios não recuperados',ass2:'Registros avaliados de acordo com os critérios de elegibilidade',inS:'Estudos incluídos na revisão',inR:'Relatórios incluídos (opcional)',totS:'Total de estudos incluídos na revisão',totR:'Total de relatórios incluídos (opcional)'};
+const dr=()=>[1,2,3].map(i=>({t:'Motivo '+i,n:''}));
+const state={type:'new',src:'one',v:{},dbs:[1,2].map(i=>({t:'Base de dados '+i,n:''})),rs:dr(),rs2:dr(),mm:'180',dpi:'300',ct:true,tr:false,cap:'Tabela 1. Fluxo de identificação, triagem e inclusão dos estudos (PRISMA 2020)'};
+let DL=null;
+const nv=v=>'n = '+(v===''||v==null?'…':v);
+const rsTot=a=>{const f=a.filter(x=>x.n!==''&&x.n!=null);return f.length?f.reduce((s,x)=>s+(+x.n||0),0):''};
+const dbTot=()=>{const a=[...state.dbs.map(r=>r.n),state.v.reg].filter(x=>x!==''&&x!=null);return a.length?a.reduce((s,x)=>s+(+x||0),0):''};
+
+/* ---------- Diagrama (SVG) ---------- */
+const FS=12.5,LH=16;let out=[];
+function wrapT(s,w,fs=FS){const m=Math.max(8,Math.floor((w-16)/(fs*0.5)));const L=[];let c='';for(const x of s.split(' ')){if(c&&(c+' '+x).length>m){L.push(c);c=x}else c=c?c+' '+x:x}if(c)L.push(c);return L}
+function box(x,y,w,lines,o={}){let n=0;lines.forEach(l=>n+=wrapT(l.replace(/^#/,''),w).length);const h=o.h||n*LH+16;
+let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.fill||'#fff'}" stroke="${o.st||'#14213d'}" stroke-width="1.2"${o.rx?` rx="${o.rx}"`:''}/>`,ty=y+8+FS-1;
+lines.forEach(l=>{const b=l[0]==='#';wrapT(l.replace(/^#/,''),w).forEach(t=>{s+=`<text x="${o.left?x+8:x+w/2}" y="${ty}" text-anchor="${o.left?'start':'middle'}"${o.bold?' font-weight="700"':''} fill="${o.tc||'#14213d'}">${esc(t)}</text>`;ty+=LH})});
+out.push(s);return{x,y,w,h,cx:x+w/2,cy:y+h/2,b:y+h,r:x+w}}
+const pl=(p,a)=>out.push(`<polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="#14213d" stroke-width="1.2"${a?' marker-end="url(#a)"':''}/>`);
+const strip=(y0,y1,t)=>out.push(`<rect x="4" y="${y0}" width="26" height="${y1-y0}" fill="#b9dff2"/><text transform="rotate(-90 17 ${(y0+y1)/2})" x="17" y="${(y0+y1)/2+4}" text-anchor="middle" font-size="12" font-weight="700" fill="#000">${t}</text>`);
+const reasons=a=>a.map(r=>`${r.t||'Motivo'} (${nv(r.n)})`);
+
+function build(o={}){
+out=[];const V=state.v,up=state.type==='upd',two=state.src==='two',n=k=>nv(V[k]);
+const A={x:52,w:two?250:300},B=two?{x:326,w:240}:{x:392,w:340},C={x:626,w:250},D={x:900,w:240};const W=two?D.x+D.w+20:B.x+B.w+20;
+let y=14,pv;
+if(up){pv=box(A.x,y,A.w,[`Estudos incluídos na versão anterior da revisão (${n('pS')})`,...(V.pR?[`Relatórios incluídos na versão anterior da revisão (${n('pR')})`]:[])]);strip(y,pv.b,'Anteriores');y=pv.b+30}
+const hy=y,nw=up?'novos ':'';
+box(A.x,y,B.x+B.w-A.x,[`#Identificação de ${nw}estudos via base de dados e registros`],{fill:'#e0a800',st:'#e0a800',tc:'#000',bold:1,rx:17,h:34});
+if(two)box(C.x,y,D.x+D.w-C.x,[`#Identificação de ${nw}estudos por outros métodos`],{fill:'#e0a800',st:'#e0a800',tc:'#000',bold:1,rx:17,h:34});
+y+=56;const y1=y;
+const i1=box(A.x,y,A.w,[`#Registros identificados (${nv(dbTot())}):`,...state.dbs.map(r=>`${r.t||'Base de dados'} (${nv(r.n)})`),...(V.reg?[`Registros (${n('reg')})`]:[])],{left:1});
+const r1=box(B.x,y,B.w,['#Registros removidos antes da triagem:',`Registros duplicados removidos (${n('dup')})`],{left:1});
+const ay=y+Math.min(i1.h,r1.h)/2;pl([[i1.r,ay],[r1.x,ay]],1);
+let o1;if(two)o1=box(C.x,y,C.w,['#Registros identificados em:',`Sites (${n('web')})`,`Organizações (${n('org')})`,`Busca em citações (${n('cit')})`],{left:1});
+const e1=Math.max(i1.b,r1.b,o1?o1.b:0);strip(hy,e1,'Identificação');
+const y2=e1+34;
+const s1=box(A.x,y2,A.w,['#Registros para triagem',`(${n('scr')})`]);const x1=box(B.x,y2,B.w,[`Registros excluídos (${n('exs')})`]);
+pl([[i1.cx,i1.b],[s1.cx,s1.y]],1);pl([[s1.r,s1.cy],[x1.x,s1.cy]],1);
+const y3=Math.max(s1.b,x1.b)+34;
+const k1=box(A.x,y3,A.w,['Registros selecionados para leitura de texto completo',`(${n('sou')})`]);const f1=box(B.x,y3,B.w,['Relatórios não recuperados',`(${n('nr')})`]);
+pl([[s1.cx,s1.b],[k1.cx,k1.y]],1);pl([[k1.r,k1.cy],[f1.x,k1.cy]],1);
+let k2,f2;if(two){k2=box(C.x,y3,C.w,['Registros selecionados para leitura de texto completo',`(${n('sou2')})`]);f2=box(D.x,y3,D.w,['Relatórios não recuperados',`(${n('nr2')})`]);pl([[o1.cx,o1.b],[k2.cx,k2.y]],1);pl([[k2.r,k2.cy],[f2.x,k2.cy]],1)}
+const y4=Math.max(k1.b,f1.b,k2?k2.b:0,f2?f2.b:0)+34;
+const a1=box(A.x,y4,A.w,['Registros avaliados de acordo com os critérios de elegibilidade',`(${n('ass')})`]);const q1=box(B.x,y4,B.w,[`#Registros excluídos (${nv(rsTot(state.rs))}):`,...reasons(state.rs)],{left:1});
+pl([[k1.cx,k1.b],[a1.cx,a1.y]],1);pl([[a1.r,a1.cy],[q1.x,a1.cy]],1);
+let a2,q2;if(two){a2=box(C.x,y4,C.w,['Registros avaliados de acordo com os critérios de elegibilidade',`(${n('ass2')})`]);q2=box(D.x,y4,D.w,['#Registros excluídos:',...reasons(state.rs2)],{left:1});pl([[k2.cx,k2.b],[a2.cx,a2.y]],1);pl([[a2.r,a2.cy],[q2.x,a2.cy]],1)}
+const e4=Math.max(a1.b,q1.b,a2?a2.b:0,q2?q2.b:0);strip(y2,e4,'Triagem');
+const iw=two?300:A.w,mid=two?(a1.cx+a2.cx)/2:a1.cx,ix=mid-iw/2;let yi=e4+(two?52:34);
+if(two){const ym=e4+24;pl([[a1.cx,a1.b],[a1.cx,ym],[a2.cx,ym],[a2.cx,a2.b]]);pl([[mid,ym],[mid,yi]],1)}else pl([[a1.cx,a1.b],[a1.cx,yi]],1);
+const inc=box(ix,yi,iw,[`${up?'Novos estudos incluídos':'Estudos incluídos'} na revisão`,`(${n('inS')})`,...(V.inR?['Relatórios incluídos',`(${n('inR')})`]:[])]);let end=inc.b;
+if(up){const t=box(ix,inc.b+34,iw,['Total de estudos incluídos na revisão',`(${n('totS')})`,...(V.totR?['Total de relatórios incluídos',`(${n('totR')})`]:[])]);pl([[inc.cx,inc.b],[t.cx,t.y]],1);pl([[A.x,pv.cy],[40,pv.cy],[40,t.cy],[t.x,t.cy]],1);end=t.b}
+strip(yi-16,end+16,'Incluídos');
+let H=end+16;const T=[];
+
+if(state.ct){T.push('Fonte: Page MJ, et al. BMJ 2021;372:n71. doi: 10.1136/bmj.n71. Tradução para o português do Brasil.','Licenciado sob CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).')}
+if(T.length){H+=6;T.forEach(t=>wrapT(t,W-52,10.5).forEach(l=>{H+=13;out.push(`<text x="52" y="${H}" font-size="10.5" fill="#14213d">${esc(l)}</text>`)}));H+=10}
+const bg=o.bg===false?'':'<rect width="100%" height="100%" fill="#fff"/>';
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Arial, Helvetica, sans-serif" font-size="${FS}"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#14213d"/></marker></defs>${bg}${out.join('')}</svg>`;
+return{svg,W,H}}
+
+/* ---------- Conferência ---------- */
+function check(){const V=state.v,N=k=>V[k]===''||V[k]==null?null:+V[k],up=state.type==='upd',two=state.src==='two',L=[];
+const all=(...a)=>a.every(x=>x!==null);const sum=a=>a.reduce((s,r)=>s+(+r.n||0),0);
+const db=state.dbs.length&&state.dbs.every(r=>r.n!=='')?sum(state.dbs):null,reg=N('reg')||0,dup=N('dup'),scr=N('scr'),ex=N('exs'),so=N('sou'),nr=N('nr'),as=N('ass');
+if(all(db,reg,dup,scr)){const t=db+reg-dup;L.push([t===scr,`Registros para triagem (${scr}) ${t===scr?'confere com':'difere de'} identificados menos removidos (${t}).`])}
+if(all(scr,ex,so)){const t=scr-ex;L.push([t===so,`Registros selecionados (${so}) ${t===so?'confere com':'difere de'} registros para triagem menos excluídos (${t}).`])}
+if(all(so,nr,as)){const t=so-nr;L.push([t===as,`Registros avaliados (${as}) ${t===as?'confere com':'difere de'} selecionados menos não recuperados (${t}).`])}
+const inR=N('inR');let exp=null;
+if(all(as,inR)&&state.rs.every(r=>r.n!=='')){const t=as-sum(state.rs);if(!two){L.push([t===inR,`Relatórios incluídos (${inR}) ${t===inR?'confere com':'difere de'} avaliados menos excluídos (${t}).`])}else{const a2=N('ass2');if(a2!==null&&state.rs2.every(r=>r.n!=='')){const t2=t+a2-sum(state.rs2);L.push([t2===inR,`Relatórios incluídos (${inR}) ${t2===inR?'confere com':'difere de'} avaliados menos excluídos nas duas fontes (${t2}).`])}}}
+if(two){const a=N('sou2'),b=N('nr2'),c=N('ass2');if(all(a,b,c)){const t=a-b;L.push([t===c,`Outros métodos: avaliados (${c}) ${t===c?'confere com':'difere de'} selecionados menos não recuperados (${t}).`])}}
+if(up){const pS=N('pS'),iS=N('inS'),tS=N('totS'),pR=N('pR'),tR=N('totR');if(all(pS,iS,tS))L.push([pS+iS===tS,`Total de estudos (${tS}) ${pS+iS===tS?'confere com':'difere de'} anteriores mais novos (${pS+iS}).`]);if(all(pR,inR,tR))L.push([pR+inR===tR,`Total de relatórios (${tR}) ${pR+inR===tR?'confere com':'difere de'} anteriores mais novos (${pR+inR}).`])}
+$('#chk').innerHTML=L.length?L.map(([ok,t])=>`<li class="${ok?'o':'w'}">${ok?'✓':'⚠'} ${esc(t)}</li>`).join(''):'<li style="color:var(--mut)">A conferência dos números aparece aqui conforme você preenche os campos.</li>'}
+
+/* ---------- Formulário ---------- */
+function renderForm(){const up=state.type==='upd',two=state.src==='two';
+const fld=ks=>ks.map(k=>`<label>${FL[k]}<input inputmode="numeric" data-k="${k}" value="${esc(state.v[k]??'')}"></label>`).join('');
+const rs=(k,lbl)=>`<div>${state[k].map((r,i)=>`<div class="rs"><input type="text" data-r="${k}" data-i="${i}" data-f="t" value="${esc(r.t)}" aria-label="Descrição"><input inputmode="numeric" data-r="${k}" data-i="${i}" data-f="n" value="${esc(r.n)}" aria-label="Número (n)"><button class="x" data-del="${k}:${i}" aria-label="Remover motivo">×</button></div>`).join('')}<div class="row"><button class="b g" data-add="${k}">${lbl||'Adicionar motivo'}</button></div></div>`;
+const G=(t,b)=>`<fieldset><legend>${t}</legend>${b}</fieldset>`;
+$('#form').innerHTML=(up?G('Estudos anteriores',fld(['pS','pR'])):'')+G('Identificação de estudos via base de dados e registros','<label>Bases de dados</label>'+rs('dbs','Adicionar base de dados')+fld(['reg','dup']))+(two?G('Identificação: outros métodos',fld(['web','org','cit'])):'')+G('Triagem',fld(['scr','exs','sou','nr','ass'])+'<label style="margin-top:12px">Registros excluídos, por motivo</label>'+rs('rs'))+(two?G('Triagem: outros métodos',fld(['sou2','nr2','ass2'])+'<label style="margin-top:12px">Registros excluídos, por motivo</label>'+rs('rs2')):'')+G('Inclusão',fld(['inS','inR'].concat(up?['totS','totR']:[])))}
+function refresh(){const b=build({bg:true}).svg;const w=Math.min(build().W,860);['#fig1','#fig2'].forEach(s=>{$(s).innerHTML=b;$(s+' svg').style.minWidth=w+'px'});check()}
+function msg(t){$('#msg').textContent=t}
+
+$('#form').addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.k){t.value=t.value.replace(/\D/g,'');state.v[d.k]=t.value}else if(d.r){if(d.f==='n')t.value=t.value.replace(/\D/g,'');state[d.r][+d.i][d.f]=t.value}refresh()});
+$('#form').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.add){const k=t.dataset.add;state[k].push({t:(k==='dbs'?'Base de dados ':'Motivo ')+(state[k].length+1),n:''})}else if(t.dataset.del){const[k,i]=t.dataset.del.split(':');state[k].splice(+i,1)}else return;renderForm();refresh()});
+$('#type').onchange=e=>{state.type=e.target.value;renderForm();refresh()};
+$('#src').onchange=e=>{state.src=e.target.value;renderForm();refresh()};
+[['mm','mm'],['dpi','dpi']].forEach(([i,k])=>$('#'+i).onchange=e=>state[k]=e.target.value);
+[['ct','ct'],['tr','tr']].forEach(([i,k])=>$('#'+i).onchange=e=>{state[k]=e.target.checked;refresh()});
+$('#clr').onclick=()=>{state.v={};state.dbs=[1,2].map(i=>({t:'Base de dados '+i,n:''}));state.rs=dr();state.rs2=dr();renderForm();refresh()};
+$('#ex').onclick=()=>{const v={pS:12,pR:15,reg:85,dup:310,web:60,org:12,cit:48,exs:880,nr:5,sou2:40,nr2:3};
+state.dbs=[['PubMed',520],['Embase',480],['Scopus',240]].map(([t,n])=>({t,n:''+n}));v.scr=1240+v.reg-v.dup;v.sou=v.scr-v.exs;v.ass=v.sou-v.nr;v.ass2=v.sou2-v.nr2;
+state.rs=[['População inadequada',22],['Desfecho não reportado',31],['Desenho de estudo inadequado',18]].map(([t,n])=>({t,n:''+n}));
+state.rs2=[['Idioma não elegível',6],['Desenho de estudo inadequado',14]].map(([t,n])=>({t,n:''+n}));
+const two=state.src==='two',s=a=>a.reduce((x,r)=>x+ +r.n,0);
+v.inR=v.ass-s(state.rs)+(two?v.ass2-s(state.rs2):0);v.inS=Math.max(1,v.inR-(two?4:2));v.totS=v.pS+v.inS;v.totR=v.pR+v.inR;
+state.v=Object.fromEntries(Object.entries(v).map(([k,x])=>[k,''+x]));renderForm();refresh()};
+
+/* tabs */
+document.querySelectorAll('[role=tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===b));['diag','exp'].forEach(t=>$('#p-'+t).hidden=t!==b.dataset.t);msg('')});
+
+/* downloads */
+async function save(name,data){const ty=/\.svg$/.test(name)?'image/svg+xml;charset=utf-8':/\.pdf$/.test(name)?'application/pdf':'application/octet-stream';const blob=data instanceof Blob?data:new Blob([data],{type:ty});if(DL){try{await DL.save({filename:name,data});msg('Arquivo gerado: '+name);return}catch(e){if(e&&e.code==='declined'){msg('Download cancelado.');return}}}try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);msg('Arquivo gerado: '+name)}catch(e){msg('Não foi possível salvar o arquivo.')}}
+function canvas(){return new Promise((res,rej)=>{const{svg,W,H}=build({bg:!state.tr});const pw=Math.round(+state.mm/25.4*+state.dpi),ph=Math.round(pw*H/W),im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=pw;c.height=ph;const x=c.getContext('2d');if(!state.tr){x.fillStyle='#fff';x.fillRect(0,0,pw,ph)}x.drawImage(im,0,0,pw,ph);res(c)};im.onerror=rej;im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)})}
+function copyEl(el){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);let ok=false;try{ok=document.execCommand('copy')}catch(e){}s.removeAllRanges();return ok}
+const acts={
+svg:()=>save('prisma2020-fluxograma.svg',build({bg:!state.tr}).svg),
+png:async()=>{try{const c=await canvas();c.toBlob(b=>save('prisma2020-fluxograma-'+state.dpi+'dpi.png',b),'image/png')}catch(e){msg('Falha ao gerar o PNG.')}},
+pdf:async()=>{if(!window.jspdf){msg('A biblioteca de PDF não carregou. Use o SVG ou o PNG.');return}try{const c=await canvas(),{W,H}=build(),w=+state.mm,h=w*H/W,d=new window.jspdf.jsPDF({unit:'mm',format:[w,h],orientation:w>h?'l':'p'});d.addImage(c.toDataURL('image/png'),'PNG',0,0,w,h);save('prisma2020-fluxograma.pdf',d.output('arraybuffer'))}catch(e){msg('Falha ao gerar o PDF.')}}};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>acts[b.dataset.a]());
+
+renderForm();refresh();
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
+</script>
+</body>
+</html>

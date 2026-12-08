@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculadora de CCA – Overview de revisões</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f7f9;--sf:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#d8dee6;--ac:#1f5f8b;--acx:#fff;--on:#1f5f8b;--off:#eef1f5;
+--c1:#2e7d5b;--c2:#b58a00;--c3:#d86a1c;--c4:#c0392b}
+html{scroll-padding-top:env(safe-area-inset-top,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12171d;--sf:#1b222b;--tx:#e8edf3;--mu:#97a4b4;--bd:#2e3946;--ac:#6fb1e0;--acx:#0d1620;--on:#4a8fbf;--off:#252e39;--c1:#4cc38a;--c2:#e0b73a;--c3:#f08a45;--c4:#ef6a5b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12171d;--sf:#1b222b;--tx:#e8edf3;--mu:#97a4b4;--bd:#2e3946;--ac:#6fb1e0;--acx:#0d1620;--on:#4a8fbf;--off:#252e39;--c1:#4cc38a;--c2:#e0b73a;--c3:#f08a45;--c4:#ef6a5b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:16px 16px 4px;max-width:1000px;margin:0 auto}
+h1{font-size:20px;margin:0}header p{margin:2px 0 0;color:var(--mu);font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1000px;margin:0 auto;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+nav button{white-space:nowrap;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:999px;padding:7px 14px;font:inherit;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+nav button.add{border-style:dashed;color:var(--ac)}
+main{max-width:1000px;margin:0 auto;padding:4px 16px 40px}
+h2{font-size:18px;margin:8px 0}h3{font-size:15px;margin:18px 0 6px}
+.card,.box{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0}
+.kv small{display:block;color:var(--mu);font-size:12px}.kv b{font-size:22px}
+.top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input.title{font:600 18px inherit;font-family:inherit;flex:1;min-width:160px;border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;padding:6px 10px}
+button.b{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+button.d{color:var(--c4)}
+.scroll{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--sf)}
+table{border-collapse:collapse;width:100%}
+table.m th,table.m td{padding:4px 6px;border-bottom:1px solid var(--bd);text-align:center;font-size:13px}
+table.m th{background:var(--off);position:relative;vertical-align:bottom}
+table.m td:nth-child(2),table.m th:nth-child(2){text-align:left;min-width:170px}
+.m input{width:100%;border:1px solid transparent;background:transparent;color:var(--tx);font:inherit;padding:4px;border-radius:6px}
+.m input:focus{border-color:var(--ac);outline:0;background:var(--bg)}
+.m th input{min-width:84px;text-align:center;font-weight:600}
+.x{border:0;background:none;color:var(--mu);cursor:pointer;font-size:15px;padding:0 3px}
+.cell{width:32px;height:30px;border:0;border-radius:6px;background:var(--off);color:var(--mu);cursor:pointer;font:inherit}
+.cell.on{background:var(--on);color:#fff;font-weight:700}
+.sum{font-weight:600}.sum.z{color:var(--mu);font-weight:400}
+tfoot td{background:var(--off);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+textarea{width:100%;min-height:90px;border:1px solid var(--bd);border-radius:8px;background:var(--sf);color:var(--tx);font:inherit;padding:8px}
+select{border:1px solid var(--bd);background:var(--sf);color:var(--tx);border-radius:8px;padding:6px 8px;font:inherit}
+.tag{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-weight:600;font-size:13px}
+.k1{background:var(--c1)}.k2{background:var(--c2)}.k3{background:var(--c3)}.k4{background:var(--c4)}.k0{background:var(--mu)}
+.pub{width:100%}.pub th,.pub td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--bd);font-size:14px}
+.pub thead th{border-top:2px solid var(--tx);border-bottom:1px solid var(--tx)}
+.pub tbody tr:last-child td{border-bottom:2px solid var(--tx)}
+.fig{background:#fff;border-radius:8px;padding:6px;overflow-x:auto;border:1px solid var(--bd)}
+.fig svg{max-width:100%;height:auto;display:block}
+.note{color:var(--mu);font-size:12.5px;margin:6px 0}
+.chk label{display:inline-flex;gap:6px;margin:0 12px 4px 0;align-items:center}
+code{background:var(--off);padding:1px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<header><h1>📊 Calculadora de CCA</h1><p>Corrected Covered Area para overviews de revisões sistemáticas</p></header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<script>
+const KEY="cca-overview-v1";
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rid=()=>"s"+Math.random().toString(36).slice(2,8);
+const mk=(name,geral,nr=3,ns=4)=>({id:rid(),name,geral:!!geral,reviews:Array.from({length:nr},(_,i)=>"RS"+(i+1)),studies:Array.from({length:ns},()=>({n:"",v:Array(nr).fill(0)}))});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){S=null}
+if(!S||!S.sets||!S.sets.length){S={sets:[mk("Geral",true),mk("Desfecho 1")],tab:"ins"}}
+let X={lang:"pt",sel:null,kind:"bars",heat:null,armed:null,paste:false};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cur=()=>S.sets.find(s=>s.id===S.tab);
+
+function calc(s){let N=0,r=0;s.studies.forEach(t=>{const x=t.v.reduce((a,b)=>a+b,0);N+=x;if(x>0)r++});
+ const c=s.reviews.length;const cca=r>0&&c>1?Math.round((N-r)/(r*(c-1))*10000)/100:null;return{N,r,c,cca}}
+function cls(v){if(v===null)return{k:0,pt:"—",en:"—"};
+ if(v<=5)return{k:1,pt:"Leve",en:"Slight",r:"0–5%"};if(v<=10)return{k:2,pt:"Moderada",en:"Moderate",r:"6–10%"};
+ if(v<=15)return{k:3,pt:"Alta",en:"High",r:"11–15%"};return{k:4,pt:"Muito alta",en:"Very high",r:">15%"}}
+const fmt=v=>v===null?"—":v.toFixed(2);
+
+function renderNav(){
+ let h=`<button data-a="tab" data-t="ins" class="${S.tab==="ins"?"on":""}">Instruções</button>`;
+ S.sets.forEach(s=>h+=`<button data-a="tab" data-t="${s.id}" class="${S.tab===s.id?"on":""}">${esc(s.name||"Sem nome")}</button>`);
+ h+=`<button class="add" data-a="addset">＋ Desfecho</button><button data-a="tab" data-t="exp" class="${S.tab==="exp"?"on":""}">Exportar</button>`;
+ document.getElementById("nav").innerHTML=h}
+
+function viewIns(){return `<div class="box"><h2>O que é o CCA?</h2>
+<p>O Corrected Covered Area mede a sobreposição de estudos primários entre as revisões sistemáticas (RS) incluídas em um overview.</p>
+<p><code>CCA = (N − r) / [r × (c − 1)] × 100</code></p>
+<p class="note">N = total de inclusões (soma dos 1s na matriz) · r = nº de estudos primários únicos · c = nº de revisões sistemáticas.</p>
+<h3>Interpretação</h3>
+<table class="pub"><tbody><tr><td><span class="tag k1">Leve</span></td><td>0–5%</td><td>sobreposição desprezível</td></tr>
+<tr><td><span class="tag k2">Moderada</span></td><td>6–10%</td><td>aceitável</td></tr>
+<tr><td><span class="tag k3">Alta</span></td><td>11–15%</td><td>requer atenção na síntese</td></tr>
+<tr><td><span class="tag k4">Muito alta</span></td><td>&gt;15%</td><td>avaliar exclusão de revisões redundantes</td></tr></tbody></table>
+<h3>Como usar</h3><ol><li>Na aba <b>Geral</b>, nomeie as revisões (colunas) e liste os estudos primários (linhas).</li>
+<li>Toque nas células para marcar 1 (incluído) ou 0 (não incluído).</li>
+<li>Use <b>＋ Estudo</b>, <b>＋ Revisão</b> ou <b>Colar lista</b> para ampliar a matriz.</li>
+<li>Crie um CCA por desfecho com <b>＋ Desfecho</b> (renomeie no campo de título).</li>
+<li>Em <b>Exportar</b>, gere a tabela e a figura para o artigo.</li></ol>
+<p class="note">Os dados ficam salvos neste navegador. Referência: Pieper D, Antoine SL, Mathes T, Neugebauer EAM, Eikermann M. Systematic review finds overlapping reviews were not mentioned in every other overview. J Clin Epidemiol. 2014;67(4):368–375.</p>
+<button class="b ${X.armed==="reset"?"d":""}" data-a="reset">${X.armed==="reset"?"Clique de novo para apagar tudo":"Apagar todos os dados"}</button></div>`}
+
+function viewSet(s){const k=calc(s),c=cls(k.cca);
+ let h=`<div class="top">`+(s.geral?`<h2 style="flex:1">CCA geral</h2>`:`<input class="title" data-f="name" value="${esc(s.name)}" aria-label="Nome do desfecho">
+ <button class="b ${X.armed===s.id?"d":""}" data-a="delset">${X.armed===s.id?"Confirmar exclusão":"Excluir"}</button>`)+`</div>
+ <div class="grid">${[["N",k.N],["r",k.r],["c",k.c]].map(a=>`<div class="card kv"><small>${a[0]}</small><b>${a[1]}</b></div>`).join("")}
+ <div class="card kv"><small>CCA (%)</small><b>${fmt(k.cca)}</b></div>
+ <div class="card kv"><small>Classificação</small><span class="tag k${c.k}">${c.pt}</span></div></div>
+ ${k.cca===null?`<p class="note">Cálculo indisponível: é preciso ao menos 2 revisões (c &gt; 1) e 1 estudo incluído (r &gt; 0).</p>`:""}
+ <div class="scroll"><table class="m"><thead><tr><th>#</th><th>Estudo primário (Autor, Ano)</th>`;
+ s.reviews.forEach((r,j)=>h+=`<th><input data-f="rv" data-j="${j}" value="${esc(r)}" aria-label="Revisão ${j+1}"><button class="x" data-a="delrv" data-j="${j}" title="Remover revisão">×</button></th>`);
+ h+=`<th>Σ</th></tr></thead><tbody>`;
+ const cs=s.reviews.map((_,j)=>s.studies.reduce((a,t)=>a+t.v[j],0));
+ s.studies.forEach((t,i)=>{const x=t.v.reduce((a,b)=>a+b,0);
+  h+=`<tr><td>${i+1}</td><td style="white-space:nowrap"><input data-f="sn" data-i="${i}" value="${esc(t.n)}" placeholder="Autor, Ano" style="width:calc(100% - 20px)"><button class="x" data-a="delst" data-i="${i}" title="Remover estudo">×</button></td>`;
+  t.v.forEach((v,j)=>h+=`<td><button class="cell ${v?"on":""}" data-a="tg" data-i="${i}" data-j="${j}" aria-pressed="${!!v}">${v}</button></td>`);
+  h+=`<td class="sum ${x?"":"z"}">${x}</td></tr>`});
+ h+=`</tbody><tfoot><tr><td></td><td style="text-align:left">Total por revisão</td>${cs.map(x=>`<td>${x}</td>`).join("")}<td>${k.N}</td></tr></tfoot></table></div>
+ <div class="row"><button class="b p" data-a="addst">＋ Estudo</button><button class="b p" data-a="addrv">＋ Revisão</button><button class="b" data-a="paste">Colar lista de estudos</button></div>`;
+ if(X.paste)h+=`<div class="box"><p class="note">Um estudo por linha. Será adicionado à matriz (células em 0).</p><textarea id="pt" placeholder="Smith, 2018&#10;Jones, 2019"></textarea><div class="row"><button class="b p" data-a="dopaste">Adicionar</button></div></div>`;
+ return h}
+
+function labels(s){return X.lang==="pt"?s:s}
+function rows(){const ids=X.sel||S.sets.map(s=>s.id);return S.sets.filter(s=>ids.includes(s.id)).map(s=>{const k=calc(s);return{s,k,c:cls(k.cca)}})}
+function tableData(){const pt=X.lang==="pt";
+ const head=pt?["Desfecho","Revisões (c)","Estudos únicos (r)","Inclusões (N)","CCA (%)","Sobreposição"]:["Outcome","Systematic reviews (c)","Unique primary studies (r)","Total inclusions (N)","CCA (%)","Overlap"];
+ const body=rows().map(({s,k,c})=>[s.geral?(pt?"Geral":"Overall"):(s.name||"—"),k.c,k.r,k.N,fmt(k.cca),k.cca===null?"—":`${pt?c.pt:c.en} (${c.r})`]);
+ return{head,body,foot:pt?"CCA = (N − r) / [r × (c − 1)] × 100 (Pieper et al., 2014). Leve: 0–5%; moderada: 6–10%; alta: 11–15%; muito alta: >15%.":"CCA = (N − r) / [r × (c − 1)] × 100 (Pieper et al., 2014). Slight: 0–5%; moderate: 6–10%; high: 11–15%; very high: >15%."}}
+
+function viewExp(){if(!X.sel)X.sel=S.sets.map(s=>s.id);const t=tableData();
+ if(!X.heat||!S.sets.find(s=>s.id===X.heat))X.heat=S.sets[0].id;
+ let h=`<h2>Exportar para artigo</h2><div class="box chk"><b>Incluir:</b><br>${S.sets.map(s=>`<label><input type="checkbox" data-f="sel" data-id="${s.id}" ${X.sel.includes(s.id)?"checked":""}>${esc(s.geral?"Geral":s.name)}</label>`).join("")}
+ <div class="row"><label>Idioma: <select data-f="lang"><option value="pt" ${X.lang==="pt"?"selected":""}>Português</option><option value="en" ${X.lang==="en"?"selected":""}>English</option></select></label></div></div>
+ <h3>Tabela</h3><div class="scroll" id="tw"><table class="pub" id="pubt"><thead><tr>${t.head.map(x=>`<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${t.body.map(r=>`<tr>${r.map(x=>`<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+ <p class="note">${esc(t.foot)}</p><div class="row"><button class="b p" data-a="copy">Copiar tabela</button><button class="b" data-a="csv">Baixar CSV</button></div><p class="note" id="msg"></p>
+ <h3>Figura</h3><div class="row"><select data-f="kind"><option value="bars" ${X.kind==="bars"?"selected":""}>CCA por desfecho (barras)</option><option value="heat" ${X.kind==="heat"?"selected":""}>Matriz de citações (heatmap)</option></select>`;
+ if(X.kind==="heat")h+=`<select data-f="heat">${S.sets.map(s=>`<option value="${s.id}" ${X.heat===s.id?"selected":""}>${esc(s.geral?"Geral":s.name)}</option>`).join("")}</select>`;
+ const f=figure();
+ h+=`</div><div class="fig" id="fig">${f?f.svg:"<p class='note'>Sem dados para a figura.</p>"}</div>
+ <div class="row"><button class="b p" data-a="png">Baixar PNG (alta resolução)</button><button class="b" data-a="svg">Baixar SVG</button></div>`;
+ return h}
+
+function figure(){const pt=X.lang==="pt";const F='font-family="Arial,Helvetica,sans-serif"';
+ if(X.kind==="bars"){const R=rows().filter(x=>x.k.cca!==null);if(!R.length)return null;
+  const W=680,L=170,P=480,top=16,rh=36,H=top+R.length*rh+70;const mx=Math.max(20,Math.ceil(Math.max(...R.map(x=>x.k.cca))/5)*5);const xs=v=>L+v/mx*P;
+  const col=["","#2e7d5b","#b58a00","#d86a1c","#c0392b"],bg=["#e3f1ea","#f6efd2","#fbe3d0","#f6d5d1"];
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${F}><rect width="${W}" height="${H}" fill="#fff"/>`;
+  [[0,5],[5,10],[10,15],[15,mx]].forEach((b,i)=>{if(b[0]<mx)s+=`<rect x="${xs(b[0])}" y="${top}" width="${xs(Math.min(b[1],mx))-xs(b[0])}" height="${R.length*rh}" fill="${bg[i]}"/>`});
+  for(let v=0;v<=mx;v+=5)s+=`<line x1="${xs(v)}" x2="${xs(v)}" y1="${top+R.length*rh}" y2="${top+R.length*rh+5}" stroke="#333"/><text x="${xs(v)}" y="${top+R.length*rh+20}" font-size="12" text-anchor="middle" fill="#333">${v}</text>`;
+  s+=`<line x1="${L}" x2="${L+P}" y1="${top+R.length*rh}" y2="${top+R.length*rh}" stroke="#333"/><text x="${L+P/2}" y="${top+R.length*rh+38}" font-size="12" text-anchor="middle" fill="#333">CCA (%)</text>`;
+  R.forEach((x,i)=>{const y=top+i*rh+8,nm=(x.s.geral?(pt?"Geral":"Overall"):x.s.name)||"—";
+   s+=`<text x="${L-8}" y="${y+14}" font-size="12.5" text-anchor="end" fill="#222">${esc(nm.length>26?nm.slice(0,25)+"…":nm)}</text><rect x="${L}" y="${y}" width="${Math.max(1,xs(x.k.cca)-L)}" height="20" fill="${col[x.c.k]}"/><text x="${xs(x.k.cca)+5}" y="${y+14}" font-size="12" fill="#222">${x.k.cca.toFixed(2)}%</text>`});
+  const lg=pt?["Leve","Moderada","Alta","Muito alta"]:["Slight","Moderate","High","Very high"];
+  lg.forEach((l,i)=>{const x=L+i*115,y=H-12;s+=`<rect x="${x}" y="${y-9}" width="10" height="10" fill="${col[i+1]}"/><text x="${x+14}" y="${y}" font-size="11" fill="#333">${l}</text>`});
+  return{svg:s+"</svg>",w:W,h:H}}
+ const s0=S.sets.find(s=>s.id===X.heat);if(!s0)return null;
+ const idx=s0.studies.map((t,i)=>({t,i,f:t.v.reduce((a,b)=>a+b,0)})).filter(o=>o.t.n.trim()||o.f>0);if(!idx.length||!s0.reviews.length)return null;
+ const cell=24,ml=Math.min(300,Math.max(110,Math.max(...idx.map(o=>(o.t.n||"Estudo "+(o.i+1)).length))*6.4+14));
+ const mt=Math.min(130,Math.max(50,Math.max(...s0.reviews.map(r=>r.length))*5.2+20));const W=ml+s0.reviews.length*cell+60,H=mt+idx.length*cell+40;
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" ${F}><rect width="${W}" height="${H}" fill="#fff"/>`;
+ s0.reviews.forEach((r,j)=>{const x=ml+j*cell+cell/2;s+=`<text transform="translate(${x},${mt-6}) rotate(-50)" font-size="11.5" fill="#222">${esc(r.length>22?r.slice(0,21)+"…":r)}</text>`});
+ s+=`<text x="${ml+s0.reviews.length*cell+8}" y="${mt-6}" font-size="11.5" fill="#222">Σ</text>`;
+ idx.forEach((o,ri)=>{const y=mt+ri*cell,nm=o.t.n||"Estudo "+(o.i+1);s+=`<text x="${ml-6}" y="${y+16}" font-size="12" text-anchor="end" fill="#222">${esc(nm.length>44?nm.slice(0,43)+"…":nm)}</text>`;
+  s0.reviews.forEach((_,j)=>{s+=`<rect x="${ml+j*cell}" y="${y}" width="${cell}" height="${cell}" fill="${o.t.v[j]?"#1f5f8b":"#eef1f5"}" stroke="#fff" stroke-width="2"/>`});
+  s+=`<text x="${ml+s0.reviews.length*cell+8}" y="${y+16}" font-size="12" fill="#222">${o.f}</text>`});
+ const k=calc(s0);s+=`<text x="${ml}" y="${H-12}" font-size="12" fill="#222">N = ${k.N}; r = ${k.r}; c = ${k.c}; CCA = ${fmt(k.cca)}%</text>`;
+ return{svg:s+"</svg>",w:W,h:H}}
+
+function render(){renderNav();const m=document.getElementById("main");
+ m.innerHTML=S.tab==="ins"?viewIns():S.tab==="exp"?viewExp():(cur()?viewSet(cur()):viewIns())}
+function go(t){S.tab=t;X.armed=null;X.paste=false;save();render();scrollTo(0,0)}
+
+function plainDl(name,data){const bl=data instanceof Blob?data:new Blob([data],{type:/\.svg$/.test(name)?"image/svg+xml":/\.csv$/.test(name)?"text/csv;charset=utf-8":"application/octet-stream"});
+ const u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+async function dl(name,data){let d=null;try{if(typeof claude!=="undefined"&&claude&&claude.use)d=await claude.use("downloads")}catch(e){d=null}
+ if(d){try{await d.save({filename:name,data});return}catch(e){if(e&&e.code==="declined")return}}
+ try{plainDl(name,data)}catch(e){msg("Não foi possível salvar o arquivo.")}}
+function msg(t){const e=document.getElementById("msg");if(e)e.textContent=t}
+function svgToPng(f){return new Promise(res=>{const img=new Image(),sc=3;img.onload=()=>{const c=document.createElement("canvas");c.width=f.w*sc;c.height=f.h*sc;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);c.toBlob(res,"image/png")};img.onerror=()=>res(null);img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(f.svg)})}
+
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,s=cur();
+ const i=+b.dataset.i,j=+b.dataset.j;
+ if(a==="tab")return go(b.dataset.t);
+ if(a==="addset"){const n=mk("Desfecho "+S.sets.length);S.sets.push(n);return go(n.id)}
+ if(a==="delset"){if(X.armed!==s.id){X.armed=s.id;return render()}S.sets=S.sets.filter(x=>x.id!==s.id);X.sel=null;return go("ins")}
+ if(a==="reset"){if(X.armed!=="reset"){X.armed="reset";return render()}S={sets:[mk("Geral",true),mk("Desfecho 1")],tab:"ins"};X.sel=null;X.armed=null;save();return render()}
+ if(a==="tg"){s.studies[i].v[j]=s.studies[i].v[j]?0:1}
+ else if(a==="addst"){s.studies.push({n:"",v:Array(s.reviews.length).fill(0)})}
+ else if(a==="addrv"){s.reviews.push("RS"+(s.reviews.length+1));s.studies.forEach(t=>t.v.push(0))}
+ else if(a==="delst"){if(s.studies.length>1)s.studies.splice(i,1)}
+ else if(a==="delrv"){if(s.reviews.length>1){s.reviews.splice(j,1);s.studies.forEach(t=>t.v.splice(j,1))}}
+ else if(a==="paste"){X.paste=!X.paste}
+ else if(a==="dopaste"){const L=document.getElementById("pt").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(s.studies.every(t=>!t.n&&!t.v.some(Boolean)))s.studies=[];L.forEach(n=>s.studies.push({n,v:Array(s.reviews.length).fill(0)}));X.paste=false}
+ else if(a==="copy"){const t=document.getElementById("pubt");try{await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([t.outerHTML],{type:"text/html"}),"text/plain":new Blob([tableData().body.map(r=>r.join("\t")).join("\n")],{type:"text/plain"})})]);msg("Tabela copiada.")}catch(err){const r=document.createRange();r.selectNode(t);const g=getSelection();g.removeAllRanges();g.addRange(r);let ok=false;try{ok=document.execCommand("copy")}catch(_){}msg(ok?"Tabela copiada.":"Selecionada: use Ctrl/Cmd+C.")}return}
+ else if(a==="csv"){const t=tableData();const q=v=>'"'+String(v).replace(/"/g,'""')+'"';return dl("tabela_cca.csv","\ufeff"+[t.head,...t.body].map(r=>r.map(q).join(",")).join("\n"))}
+ else if(a==="svg"){const f=figure();if(f)dl("figura_cca.svg",f.svg);return}
+ else if(a==="png"){const f=figure();if(!f)return;const bl=await svgToPng(f);if(bl)dl("figura_cca.png",bl);else msg("Falha ao gerar o PNG; use o SVG.");return}
+ save();render()});
+
+document.addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;const s=cur(),v=e.target.value;
+ if(f==="name"){s.name=v;renderNav()}else if(f==="rv")s.reviews[+e.target.dataset.j]=v;else if(f==="sn")s.studies[+e.target.dataset.i].n=v;else return;save()});
+document.addEventListener("change",e=>{const f=e.target.dataset.f;if(!f)return;
+ if(f==="sel"){const id=e.target.dataset.id;X.sel=e.target.checked?[...new Set([...X.sel,id])]:X.sel.filter(x=>x!==id)}
+ else if(f==="lang")X.lang=e.target.value;else if(f==="kind")X.kind=e.target.value;else if(f==="heat")X.heat=e.target.value;else return;
+ render()});
+render();
+</script>
+</body>
+</html>
