@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIRE</title>
+<meta name="claude:search" content="Formulário para avaliar indicadores de qualidade em saúde com o instrumento AIRE: 20 itens em quatro domínios, notas de 1 a 4 por avaliador e escores padronizados por domínio. Reúne vários indicadores, gera a tabela-resumo e exporta para Word (.docx). Parece uma planilha de avaliação crítica de revisão sistemática.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mut:light-dark(#5b6570,#9aa5b1);--line:light-dark(#dde2e7,#2a323b);--soft:light-dark(#f3f5f7,#182029);--hi:#ffd84a;--hiInk:#101418;--sl:light-dark(#3b4754,#c3ccd6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-height:44px;padding:0 14px;font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+input,textarea,select{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:10px 12px;width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0;font-weight:800}
+.sub{margin:4px 0 0;color:var(--mut);font-size:16px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.pri{background:var(--hi);color:var(--hiInk);border-color:var(--hi)}
+#msg{font-size:14px;color:var(--mut);min-height:1.5em;padding-top:6px}
+</style>
+<header><div class="wrap">
+  <div><h1>AIRE</h1><p class="sub">Instrumento para avaliar a qualidade de indicadores em saúde</p></div>
+  <div class="acts">
+    <button id="bWord" class="pri">Exportar para Word</button>
+    <button id="bSave">Salvar (.json)</button>
+    <button id="bOpen">Abrir (.json)</button>
+    <input id="fOpen" type="file" accept=".json,application/json" hidden>
+  </div>
+</div><div class="wrap"><div id="msg" role="status"></div></div></header>
+
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;padding-block:16px}
+.setup label{display:block;font-size:14px;font-weight:600;color:var(--sl);margin-bottom:4px}
+#raters{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
+@media(max-width:700px){.setup{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap setup">
+  <div>
+    <label for="tTitle">Título da avaliação</label>
+    <input id="tTitle" placeholder="Ex.: Indicadores de qualidade em cuidados paliativos">
+  </div>
+  <div>
+    <label for="nR">Número de avaliadores</label>
+    <select id="nR"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+  </div>
+  <div style="grid-column:1/-1"><label>Avaliadores</label><div id="raters"></div></div>
+</section>
+
+<style>
+.tabs{background:var(--soft);border-block:1px solid var(--line)}
+.tabs .wrap{display:flex;gap:8px;align-items:center;padding-block:10px;overflow-x:auto}
+.tab{flex:none;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.add{flex:none;border-style:dashed}
+.indhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;padding-block:16px}
+.indhead label{display:block;font-size:14px;font-weight:600;color:var(--sl);margin-bottom:4px}
+.danger{color:#c0392b}
+</style>
+<nav class="tabs" aria-label="Indicadores"><div class="wrap" id="tabs" role="tablist"></div></nav>
+<section class="wrap indhead">
+  <div><label for="iName">Indicador ou conjunto avaliado</label><input id="iName"></div>
+  <button id="bDel" class="danger">Remover</button>
+</section>
+
+<style>
+.dom{margin-bottom:28px}
+.dh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:4px}
+.dh h2{font-size:20px;line-height:1.2;margin:0}
+.ds{font-weight:800;font-size:22px;padding:2px 10px;border-radius:6px}
+.ds.ok{background:var(--hi);color:var(--hiInk)}
+.ds small{font-weight:600;font-size:13px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;padding-block:14px;border-bottom:1px solid var(--line)}
+.it p{margin:0}
+.it .n{font-weight:800;margin-right:6px}
+.rs{display:grid;gap:6px;justify-items:end}
+.rr{display:flex;align-items:center;gap:6px}
+.rr span{font-size:13px;color:var(--mut);max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sc button{border:0;border-radius:0;width:44px;padding:0;border-left:1px solid var(--line)}
+.sc button:first-child{border-left:0}
+.sc button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mean{font-size:13px;color:var(--mut)}
+.it textarea{grid-column:1/-1;min-height:44px;resize:vertical;font-size:16px;padding:8px 12px}
+.leg{font-size:13px;color:var(--mut);margin:0 0 20px}
+@media(max-width:700px){.it{grid-template-columns:minmax(0,1fr)}.rs{justify-items:start}}
+</style>
+<main class="wrap" id="form"></main>
+
+<style>
+.sum{background:var(--soft);border-top:1px solid var(--line);padding-block:28px 48px;margin-top:12px}
+.sum h2{font-size:28px;line-height:1.1;margin:0 0 14px}
+table{border-collapse:collapse;width:100%;background:var(--bg);font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center;vertical-align:top}
+th:first-child,td:first-child{text-align:left;min-width:240px}
+thead th{background:var(--ink);color:var(--bg);font-weight:700}
+tr.d td{font-weight:800;background:light-dark(#fff6cf,#2b2712)}
+.opt{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:15px}
+.opt input{width:22px;height:22px}
+</style>
+<section class="sum"><div class="wrap">
+  <h2>Tabela-resumo</h2>
+  <div class="scroll"><table id="tab"></table></div>
+  <label class="opt"><input type="checkbox" id="cJust" checked> Incluir as justificativas no arquivo Word</label>
+</div></section>
+
+<script>
+{
+const D=[
+ {t:"Propósito, relevância e contexto organizacional",i:[
+  "O propósito do indicador está descrito claramente.",
+  "Os critérios para selecionar o tema do indicador estão descritos em detalhe.",
+  "O contexto organizacional do indicador está descrito em detalhe.",
+  "O domínio da qualidade abordado pelo indicador está descrito em detalhe.",
+  "O processo de cuidado coberto pelo indicador está descrito e definido em detalhe."]},
+ {t:"Envolvimento das partes interessadas",i:[
+  "O grupo que desenvolveu o indicador inclui pessoas dos grupos profissionais relevantes.",
+  "Considerando o propósito do indicador, todas as partes interessadas relevantes foram envolvidas em alguma etapa do desenvolvimento.",
+  "O indicador foi formalmente endossado."]},
+ {t:"Evidência científica",i:[
+  "Foram usados métodos sistemáticos para buscar evidências científicas.",
+  "O indicador baseia-se em recomendações de diretriz baseada em evidências ou em estudos publicados em periódicos revisados por pares.",
+  "A evidência que fundamenta o indicador foi avaliada criticamente."]},
+ {t:"Formulação e uso",i:[
+  "O numerador e o denominador estão descritos em detalhe.",
+  "A população-alvo do indicador está claramente definida.",
+  "Uma estratégia de ajuste de risco foi considerada e descrita.",
+  "O indicador mede de forma precisa e consistente (confiabilidade).",
+  "O indicador mede o que se propõe a medir (validade).",
+  "O indicador tem poder discriminativo suficiente.",
+  "O indicador foi testado na prática (piloto).",
+  "O esforço necessário para a coleta de dados foi considerado.",
+  "Há instruções específicas para apresentar e interpretar os resultados do indicador."]}
+];
+let k=0;D.forEach(d=>d.n=d.i.map(()=>++k));
+const KEY="aire-sintevid-v1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const newInd=n=>({id:uid(),name:n,s:{},c:{}});
+let S;
+function fresh(){return{title:"",raters:["Avaliador 1","Avaliador 2"],inds:[newInd("Indicador 1")],cur:null}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.inds)||!S.inds.length)S=fresh();
+if(!S.cur||!S.inds.some(x=>x.id===S.cur))S.cur=S.inds[0].id;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cur=()=>S.inds.find(x=>x.id===S.cur);
+const msg=t=>{$("msg").textContent=t};
+
+const fmt=v=>v==null?"—":(Math.round(v*10)/10).toString().replace(".",",");
+function itemMean(ind,n){const a=(ind.s[n]||[]).slice(0,S.raters.length).filter(Boolean);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}
+function domScore(ind,d){
+  const R=S.raters.length;let sum=0,f=0;
+  d.n.forEach(n=>{for(let r=0;r<R;r++){const v=(ind.s[n]||[])[r];if(v){sum+=v;f++}}});
+  const tot=d.n.length*R;if(f<tot)return{p:null,f,tot};
+  const mn=tot,mx=4*tot;return{p:Math.round((sum-mn)/(mx-mn)*100),f,tot};
+}
+
+function renderSetup(){
+  $("tTitle").value=S.title;$("nR").value=S.raters.length;
+  $("raters").innerHTML=S.raters.map((r,i)=>`<input data-r="${i}" value="${esc(r)}" aria-label="Avaliador ${i+1}">`).join("");
+}
+function renderTabs(){
+  $("tabs").innerHTML=S.inds.map(x=>`<button class="tab" role="tab" data-id="${x.id}" aria-selected="${x.id===S.cur}">${esc(x.name||"Sem nome")}</button>`).join("")+`<button class="add" id="bAdd">+ Indicador</button>`;
+  $("iName").value=cur().name;
+  $("bDel").disabled=S.inds.length<2;
+}
+function renderForm(){
+  const ind=cur(),R=S.raters.length;
+  $("form").innerHTML=`<p class="leg">1 = discordo totalmente · 4 = concordo totalmente</p>`+D.map((d,di)=>{
+    const ds=domScore(ind,d);
+    return `<section class="dom"><div class="dh"><h2>${di+1}. ${d.t}</h2><span class="ds ${ds.p!=null?"ok":""}" id="ds${di}">${dsTxt(ds)}</span></div>`+
+    d.i.map((t,j)=>{const n=d.n[j];return `<div class="it"><p><span class="n">${n}.</span>${t}</p><div class="rs">`+
+      S.raters.map((rn,r)=>`<div class="rr"><span>${esc(rn)}</span><div class="sc" role="group" aria-label="Item ${n}, ${esc(rn)}">`+
+        [1,2,3,4].map(v=>`<button data-n="${n}" data-r="${r}" data-v="${v}" aria-pressed="${(ind.s[n]||[])[r]===v}">${v}</button>`).join("")+`</div></div>`).join("")+
+      (R>1?`<div class="mean" id="m${n}">Média: ${fmt(itemMean(ind,n))}</div>`:"")+
+      `</div><textarea data-c="${n}" rows="1" placeholder="Justificativa / trecho de suporte">${esc(ind.c[n]||"")}</textarea></div>`}).join("")+`</section>`;
+  }).join("");
+}
+const dsTxt=ds=>ds.p!=null?ds.p+"%":`— <small>${ds.f}/${ds.tot}</small>`;
+function renderTable(){
+  const I=S.inds,cols=I.map(x=>`<th>${esc(x.name||"Sem nome")}</th>`).join("");
+  let h=`<thead><tr><th>Domínio / item AIRE</th>${cols}</tr></thead><tbody>`;
+  D.forEach((d,di)=>{
+    h+=`<tr class="d"><td>${di+1}. ${d.t}</td>${I.map(x=>{const p=domScore(x,d).p;return `<td>${p==null?"—":p+"%"}</td>`}).join("")}</tr>`;
+    d.i.forEach((t,j)=>{const n=d.n[j];h+=`<tr><td>${n}. ${t}</td>${I.map(x=>`<td>${fmt(itemMean(x,n))}</td>`).join("")}</tr>`});
+  });
+  $("tab").innerHTML=h+"</tbody>";
+}
+function all(){renderSetup();renderTabs();renderForm();renderTable()}
+all();
+
+$("tTitle").addEventListener("input",e=>{S.title=e.target.value;save()});
+$("nR").addEventListener("change",e=>{const n=+e.target.value;while(S.raters.length<n)S.raters.push("Avaliador "+(S.raters.length+1));S.raters.length=n;save();renderSetup();renderForm();renderTable()});
+$("raters").addEventListener("input",e=>{const i=e.target.dataset.r;if(i==null)return;S.raters[i]=e.target.value;save()});
+$("raters").addEventListener("change",()=>renderForm());
+$("tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="bAdd"){const x=newInd("Indicador "+(S.inds.length+1));S.inds.push(x);S.cur=x.id}else S.cur=b.dataset.id;
+  save();renderTabs();renderForm();
+  const t=document.querySelector('.tab[aria-selected=true]');if(t)t.scrollIntoView({block:"nearest",inline:"nearest"});
+});
+$("iName").addEventListener("input",e=>{cur().name=e.target.value;save();const t=document.querySelector('.tab[aria-selected=true]');if(t)t.textContent=e.target.value||"Sem nome";renderTable()});
+let delT;
+$("bDel").addEventListener("click",e=>{
+  const b=e.currentTarget;
+  if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="Confirmar remoção";clearTimeout(delT);delT=setTimeout(()=>{b.dataset.arm="";b.textContent="Remover"},3500);return}
+  b.dataset.arm="";b.textContent="Remover";
+  const i=S.inds.findIndex(x=>x.id===S.cur);S.inds.splice(i,1);S.cur=S.inds[Math.max(0,i-1)].id;save();all();msg("Indicador removido.");
+});
+$("form").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]");if(!b)return;
+  const ind=cur(),n=b.dataset.n,r=+b.dataset.r,v=+b.dataset.v;
+  const a=ind.s[n]||(ind.s[n]=[]);a[r]=a[r]===v?0:v;save();
+  b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.v===a[r]));
+  const m=$("m"+n);if(m)m.textContent="Média: "+fmt(itemMean(ind,n));
+  D.forEach((d,di)=>{if(d.n.includes(+n)){const ds=domScore(ind,d),el=$("ds"+di);el.innerHTML=dsTxt(ds);el.classList.toggle("ok",ds.p!=null)}});
+  renderTable();
+});
+$("form").addEventListener("input",e=>{const n=e.target.dataset.c;if(!n)return;cur().c[n]=e.target.value;save()});
+
+async function offer(name,data){
+  let dl=null;
+  try{if(window.claude&&window.claude.use)dl=await Promise.race([window.claude.use("downloads"),new Promise(r=>setTimeout(()=>r(null),4000))])}catch(e){}
+  if(dl){
+    try{await dl.save({filename:name,data});msg("Arquivo salvo: "+name);}
+    catch(err){msg(err&&err.code==="declined"?"Download cancelado.":err&&err.code==="host_unavailable"?"Este app não salva arquivos; abra a página num navegador ou computador.":"Não foi possível salvar o arquivo aqui.")}
+    return;
+  }
+  try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);msg("Arquivo gerado: "+name)}
+  catch(e){msg("Não foi possível baixar o arquivo neste ambiente.")}
+}
+const slug=()=>((S.title||"avaliacao-aire").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w]+/g,"-").replace(/^-|-$/g,"").slice(0,60)||"avaliacao-aire");
+
+$("bSave").addEventListener("click",()=>offer(slug()+".json",new Blob([JSON.stringify(S,null,1)],{type:"application/json"})));
+$("bOpen").addEventListener("click",()=>$("fOpen").click());
+$("fOpen").addEventListener("change",async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!Array.isArray(o.inds)||!o.inds.length||!Array.isArray(o.raters))throw 0;
+    o.inds.forEach(x=>{x.id=x.id||uid();x.s=x.s||{};x.c=x.c||{}});o.cur=o.inds[0].id;S=o;save();all();msg("Avaliação carregada: "+f.name)}
+  catch(err){msg("Arquivo inválido.")}
+  e.target.value="";
+});
+
+let lib=null;
+function loadDocx(){
+  if(window.docx)return Promise.resolve(window.docx);
+  return lib||(lib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/docx@9.16.2/dist/index.iife.js";s.onload=()=>window.docx?ok(window.docx):no();s.onerror=()=>{lib=null;no()};document.head.appendChild(s)}));
+}
+
+/*BUILD*/
+function buildDoc(X,S,D,opt){
+  const {Document,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,PageOrientation,ShadingType,AlignmentType,HeadingLevel,VerticalAlign}=X;
+  const R=S.raters.length,I=S.inds;
+  const mean=(ind,n)=>{const a=(ind.s[n]||[]).slice(0,R).filter(Boolean);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null};
+  const f=v=>v==null?"—":(Math.round(v*10)/10).toString().replace(".",",");
+  const dom=(ind,d)=>{let s=0,c=0;d.n.forEach(n=>{for(let r=0;r<R;r++){const v=(ind.s[n]||[])[r];if(v){s+=v;c++}}});const t=d.n.length*R;return c<t?null:Math.round((s-t)/(3*t)*100)};
+  const land=I.length>3;
+  const txt=(t,o={})=>new Paragraph({alignment:o.c?AlignmentType.CENTER:AlignmentType.LEFT,spacing:{before:20,after:20},children:[new TextRun({text:String(t),bold:!!o.b,size:o.sz||18,color:o.col})]});
+  const cell=(t,o={})=>new TableCell({children:[txt(t,o)],verticalAlign:VerticalAlign.CENTER,shading:o.fill?{type:ShadingType.CLEAR,color:"auto",fill:o.fill}:undefined,width:o.w?{size:o.w,type:WidthType.PERCENTAGE}:undefined});
+  const first=I.length>6?30:I.length>3?38:50,ow=(100-first)/Math.max(1,I.length);
+  const rows=[new TableRow({tableHeader:true,children:[cell("Domínio / item AIRE",{b:1,fill:"101418",col:"FFFFFF",w:first}),...I.map(x=>cell(x.name||"Sem nome",{b:1,c:1,fill:"101418",col:"FFFFFF",w:ow}))]})];
+  D.forEach((d,di)=>{
+    rows.push(new TableRow({children:[cell(`${di+1}. ${d.t}`,{b:1,fill:"FFF1B8"}),...I.map(x=>{const p=dom(x,d);return cell(p==null?"—":p+"%",{b:1,c:1,fill:"FFF1B8"})})]}));
+    d.i.forEach((t,j)=>{const n=d.n[j];rows.push(new TableRow({children:[cell(`${n}. ${t}`),...I.map(x=>cell(f(mean(x,n)),{c:1}))]}))});
+  });
+  const today=new Date(),dt=today.toLocaleDateString("pt-BR");
+  const kids=[
+    new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun({text:S.title||"Avaliação da qualidade dos indicadores (AIRE)",bold:true})]}),
+    new Paragraph({spacing:{after:120},children:[new TextRun({text:`Avaliadores: ${S.raters.join("; ")} · ${dt}`,size:20,color:"5B6570"})]}),
+    new Paragraph({spacing:{after:80},children:[new TextRun({text:"Tabela. Avaliação da qualidade metodológica dos indicadores segundo o instrumento AIRE.",bold:true,size:20})]}),
+    new Table({width:{size:100,type:WidthType.PERCENTAGE},rows}),
+    new Paragraph({spacing:{before:80},children:[new TextRun({text:`Notas dos itens: 1 = discordo totalmente a 4 = concordo totalmente${R>1?`; valores são a média de ${R} avaliadores`:""}. Escore do domínio padronizado = (escore obtido − mínimo possível) / (máximo possível − mínimo possível) × 100. "—" = avaliação incompleta.`,size:16,italics:true})]})
+  ];
+  if(opt.just){
+    I.forEach(x=>{
+      const ns=Object.keys(x.c).filter(n=>(x.c[n]||"").trim()).map(Number).sort((a,b)=>a-b);
+      const hasS=D.some(d=>d.n.some(n=>(x.s[n]||[]).some(Boolean)));
+      if(!ns.length&&!(hasS&&R>1))return;
+      kids.push(new Paragraph({heading:HeadingLevel.HEADING_2,spacing:{before:300},children:[new TextRun({text:x.name||"Sem nome",bold:true})]}));
+      const hr=new TableRow({tableHeader:true,children:[cell("Item",{b:1,fill:"101418",col:"FFFFFF",w:8}),...S.raters.map(r=>cell(r,{b:1,c:1,fill:"101418",col:"FFFFFF",w:Math.round(24/R)})),cell("Justificativa",{b:1,fill:"101418",col:"FFFFFF",w:68})]});
+      const rr=D.flatMap(d=>d.n).map(n=>new TableRow({children:[cell(String(n),{c:1}),...S.raters.map((_,r)=>cell((x.s[n]||[])[r]||"—",{c:1})),cell((x.c[n]||"").trim())]}));
+      kids.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[hr,...rr]}));
+    });
+  }
+  return new Document({styles:{default:{document:{run:{font:"Calibri",size:22}}}},sections:[{properties:{page:{size:{orientation:land?PageOrientation.LANDSCAPE:PageOrientation.PORTRAIT},margin:{top:1000,bottom:1000,left:1000,right:1000}}},children:kids}]});
+}
+/*END*/
+
+$("bWord").addEventListener("click",async()=>{
+  const b=$("bWord");b.disabled=true;msg("Gerando o arquivo Word…");
+  try{const X=await loadDocx();const blob=await X.Packer.toBlob(buildDoc(X,S,D,{just:$("cJust").checked}));await offer(slug()+".docx",blob)}
+  catch(e){msg("Não foi possível gerar o Word (verifique a conexão).")}
+  b.disabled=false;
+});
+}
+</script>
+</body>
+</html>
