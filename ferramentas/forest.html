@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gráfico de floresta para meta-análise</title>
+<meta name="claude:search" content="Gerador de gráfico de floresta (forest plot) para meta-análise. A pessoa digita os dados de cada estudo, escolhe a medida e o modelo, vê o gráfico e exporta em PNG, SVG ou CSV. Cobre efeitos, eventos por grupo, acurácia diagnóstica e prevalência, com abas de análise de subgrupos, de sensibilidade (omissão de um estudo por vez) e de meta-regressão com uma covariável numérica. Os dados podem ser digitados ou importados de planilhas Excel e CSV. Visual limpo, em tons de verde-azulado e vermelho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8fa;--surface:#fff;--ink:#16202e;--muted:#5a6676;--line:#d5dce5;--accent:#0b7a75;--accent-ink:#fff;--pool:#c8452b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--surface:#17212d;--ink:#e6edf4;--muted:#9aa7b6;--line:#2b3947;--accent:#3cc3bb;--accent-ink:#0f1720;--pool:#ff7a5c}}
+:root[data-theme="dark"]{--bg:#0f1720;--surface:#17212d;--ink:#e6edf4;--muted:#9aa7b6;--line:#2b3947;--accent:#3cc3bb;--accent-ink:#0f1720;--pool:#ff7a5c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.6 Figtree,system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:2rem 1.25rem 4rem}
+h1{font-family:Newsreader,Georgia,serif;font-weight:600;line-height:1.15;margin:0 0 .75rem;font-size:clamp(2rem,6vw,3.2rem);max-width:16ch}
+p{max-width:64ch;color:var(--muted)}
+.lead{font-size:1.1rem}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:1.5rem;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{font:inherit;font-weight:600;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);padding:.8rem 1rem;cursor:pointer;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pane{padding:1rem}
+[hidden]{display:none!important}
+label{display:block}
+.lb{font-weight:600;font-size:.9rem;display:block;margin-bottom:.35rem}
+input,select{font:inherit;font-size:.95rem;width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.5rem .6rem}
+input[type=checkbox]{width:auto}
+.cfg{display:grid;grid-template-columns:1fr;gap:.9rem}
+@media(min-width:760px){.cfg{grid-template-columns:repeat(3,1fr)}}
+.rows{display:grid;gap:.9rem;margin-top:.5rem}
+.study{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.8fr) minmax(0,3fr) 2.4rem;grid-template-areas:"nm sgl cvl sn rm";gap:.5rem;align-items:end}
+.study.nosg{grid-template-columns:minmax(0,1.3fr) minmax(0,3fr) 2.4rem;grid-template-areas:"nm sn rm"}
+.sgl{grid-area:sgl}.cvl{grid-area:cvl}
+.study+.study{padding-top:.9rem;border-top:1px solid var(--line)}
+.nm{grid-area:nm}.rm{grid-area:rm}.op{grid-area:op}.opt{font-size:.8rem;color:var(--muted);margin-bottom:.25rem}.sn4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;align-items:end}.study.hop{grid-template-areas:"nm sgl cvl sn rm" "op op op op op"}
+.sn{grid-area:sn;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:.5rem;align-items:end}
+.f span{display:block;font-size:.8rem;font-weight:600;line-height:1.2;margin-bottom:.25rem}
+.num{font-variant-numeric:tabular-nums}
+.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;padding:.5rem .9rem;cursor:pointer}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.x{padding:.5rem 0;color:var(--muted)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.bar{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1rem}
+.opts{display:grid;grid-template-columns:1fr;gap:.9rem;margin:0 0 1rem}
+@media(min-width:700px){.opts{grid-template-columns:1fr 1fr}.opts .wide{grid-column:1/-1}}
+.chk{display:flex;gap:.5rem;align-items:center}
+.chk label{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.plotwrap{overflow-x:auto;margin-top:1.25rem}
+svg.plot{display:block;width:100%;height:auto;color:var(--ink);font-family:Figtree,system-ui,sans-serif}
+.prev{background:#fff;border:1px solid var(--line);border-radius:8px;padding:.5rem;overflow-x:auto}
+.prev svg{display:block;width:100%;height:auto}
+.stats{font-size:.9rem;color:var(--muted);margin:.75rem 0 0}
+.err{color:var(--pool);font-size:.9rem;min-height:1.3em;margin:.6rem 0 0}
+.ex{border:1px solid var(--line);border-radius:8px;margin:1rem 0 0;padding:.6rem .9rem .8rem}.ex legend{font-weight:600;font-size:.9rem;padding:0 .3rem}.exlist{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem}
+.msg{font-size:.9rem;min-height:1.3em;margin:.6rem 0 0;color:var(--muted)}
+@media(max-width:640px){
+  .study{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 2.4rem;grid-template-areas:"nm nm rm" "sgl cvl ." "sn sn sn"}
+  .study.nosg{grid-template-columns:minmax(0,1fr) 2.4rem;grid-template-areas:"nm rm" "sn sn"}
+  .study.hop{grid-template-areas:"nm nm rm" "sgl cvl ." "sn sn sn" "op op op"}
+  .sn{grid-template-columns:repeat(var(--m),minmax(0,1fr))}
+  .sn4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>Gráfico de floresta para meta-análise</h1>
+<p class="lead">Digite os dados dos seus estudos, veja o gráfico e exporte a imagem.</p>
+
+<section class="panel" aria-label="Gerador de forest plot">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-graf" aria-controls="p-graf" aria-selected="true">Gráfico</button>
+    <button class="tab" role="tab" id="t-sub" aria-controls="p-sub" aria-selected="false" tabindex="-1">Subgrupos</button>
+    <button class="tab" role="tab" id="t-sens" aria-controls="p-sens" aria-selected="false" tabindex="-1">Sensibilidade</button>
+    <button class="tab" role="tab" id="t-reg" aria-controls="p-reg" aria-selected="false" tabindex="-1">Meta-regressão</button>
+    <button class="tab" role="tab" id="t-exp" aria-controls="p-exp" aria-selected="false" tabindex="-1">Exportar</button>
+  </div>
+
+  <div class="pane" id="p-graf" role="tabpanel" aria-labelledby="t-graf">
+    <div class="cfg">
+      <div><label class="lb" for="entrada">Dados de entrada</label>
+        <select id="entrada"><option value="ef">Efeito e intervalo de confiança</option><option value="ev">Eventos e total por grupo</option><option value="dta">Acurácia diagnóstica (VP, FP, FN, VN)</option><option value="prev">Prevalência (casos e total)</option></select></div>
+      <div><label class="lb" for="tipo">Medida</label><select id="tipo"></select></div>
+      <div><label class="lb" for="modelo">Modelo</label>
+        <select id="modelo"><option value="re">Efeitos aleatórios (DerSimonian-Laird)</option><option value="fe">Efeito fixo (inverso da variância)</option></select></div>
+      <div id="unidw" hidden><label class="lb" for="unid">Unidade da prevalência</label>
+        <select id="unid"><option value="pct">Porcentagem (%)</option><option value="mil">Por 1.000</option></select></div>
+      <div id="predw" class="chk" hidden><input id="pred" type="checkbox" checked><label for="pred">Mostrar intervalo de predição</label></div>
+    </div>
+    <p class="stats" id="dica"></p>
+    <div class="rows" id="rows"></div>
+    <div class="bar"><button class="btn main" id="add" type="button">+ Adicionar estudo</button>
+      <button class="btn" id="imp" type="button">Importar do Excel</button>
+      <button class="btn" id="tpl" type="button">Baixar modelo</button>
+      <input id="arq" type="file" accept=".xlsx,.xls,.csv,.ods,.txt" hidden></div>
+    <div class="chk" style="margin-top:.7rem"><input id="imp-add" type="checkbox"><label for="imp-add">Adicionar aos estudos atuais (em vez de substituir)</label></div>
+    <p class="stats" style="margin-top:.4rem">A primeira linha da planilha deve ter os nomes das colunas. Use Baixar modelo para ver o formato de cada modo.</p>
+    <p class="msg" id="imp-msg" role="status"></p>
+    <p class="err" id="erro" role="alert"></p>
+    <div class="plotwrap"><svg class="plot" id="plot" role="img" aria-label="Forest plot"></svg></div>
+    <p class="stats" id="stats"></p>
+  </div>
+
+  <div class="pane" id="p-sub" role="tabpanel" aria-labelledby="t-sub" hidden>
+    <p class="stats" style="margin-top:0">Preencha o campo Subgrupo de cada estudo na aba Gráfico. Estudos com o mesmo subgrupo são combinados juntos, e o teste compara os subgrupos entre si.</p>
+    <div class="cfg" style="margin-top:.9rem"><div><label class="lb" for="sgtau">Variância entre estudos (τ²)</label>
+      <select id="sgtau"><option value="sep">Separada para cada subgrupo</option><option value="com">Comum a todos os subgrupos</option></select></div></div>
+    <p class="err" id="sub-msg" role="alert"></p>
+    <div class="plotwrap"><svg class="plot" id="plot-sub" role="img" aria-label="Gráfico de floresta por subgrupos"></svg></div>
+    <p class="stats" id="sub-stats"></p>
+  </div>
+
+  <div class="pane" id="p-sens" role="tabpanel" aria-labelledby="t-sens" hidden>
+    <p class="stats" style="margin-top:0">Mostra como o resultado e a heterogeneidade (I²) mudam quando cada estudo é omitido, e compara efeito fixo com efeitos aleatórios. A linha vermelha pontilhada marca o efeito combinado com todos os estudos, e a preta tracejada, o valor nulo. O gráfico principal não é alterado.</p>
+    <fieldset class="ex" id="exfs"><legend>Excluir estudos manualmente (opcional)</legend><div class="exlist" id="exlist"></div></fieldset>
+    <p class="err" id="sens-msg" role="alert"></p>
+    <div class="plotwrap"><svg class="plot" id="plot-sens" role="img" aria-label="Análise de sensibilidade"></svg></div>
+    <p class="stats" id="sens-stats"></p>
+  </div>
+
+  <div class="pane" id="p-reg" role="tabpanel" aria-labelledby="t-reg" hidden>
+    <p class="stats" style="margin-top:0">Preencha o campo Covariável de cada estudo na aba Gráfico, com um número por estudo (por exemplo, ano, idade média ou dose). A meta-regressão testa se essa covariável explica a variação do efeito entre os estudos.</p>
+    <div class="cfg" style="margin-top:.9rem">
+      <div><label class="lb" for="cvnome">Nome da covariável</label><input id="cvnome" type="text" placeholder="Ex.: Ano de publicação"></div>
+      <div><label class="lb" for="cvteste">Teste da inclinação</label>
+        <select id="cvteste"><option value="kh">Knapp-Hartung (recomendado)</option><option value="wald">Wald (z)</option></select></div>
+    </div>
+    <p class="err" id="reg-msg" role="alert"></p>
+    <div class="plotwrap"><svg class="plot" id="plot-reg" role="img" aria-label="Gráfico de bolhas da meta-regressão"></svg></div>
+    <p class="stats" id="reg-stats"></p>
+  </div>
+
+  <div class="pane" id="p-exp" role="tabpanel" aria-labelledby="t-exp" hidden>
+    <div class="opts">
+      <div class="wide"><label class="lb" for="figsel">Figura</label>
+        <select id="figsel"><option value="main">Gráfico principal</option><option value="sub">Subgrupos</option><option value="sens">Sensibilidade</option><option value="reg">Meta-regressão</option></select></div>
+      <div class="wide"><label class="lb" for="titulo">Título do gráfico (opcional)</label><input id="titulo" type="text" placeholder="Ex.: Efeito do tratamento sobre mortalidade"></div>
+      <div><label class="lb" for="fmt">Formato</label>
+        <select id="fmt"><option value="png">PNG (imagem)</option><option value="svg">SVG (vetorial)</option><option value="csv">CSV (dados e resultado)</option></select></div>
+      <div><label class="lb" for="esc">Resolução do PNG</label>
+        <select id="esc"><option value="2">Padrão (2x)</option><option value="3" selected>Alta (3x)</option><option value="4">Impressão (4x)</option></select></div>
+      <div class="chk"><input id="pesos" type="checkbox" checked><label for="pesos">Incluir pesos dos estudos (%)</label></div>
+      <div class="chk"><input id="evt" type="checkbox" checked><label for="evt">Incluir eventos e total por grupo</label></div>
+      <div class="chk"><input id="het" type="checkbox" checked><label for="het">Incluir heterogeneidade (I², τ², p)</label></div>
+      <div class="chk"><input id="fundo" type="checkbox" checked><label for="fundo">Fundo branco</label></div>
+      <p class="stats wide" id="evtnota" style="margin:0" hidden></p>
+    </div>
+    <div class="prev" id="prev"></div>
+    <div class="bar">
+      <button class="btn main" id="baixar" type="button">Baixar arquivo</button>
+      <button class="btn" id="copiar" type="button">Copiar código SVG</button>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+</section>
+</main>
+
+<script>
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+
+/* ---------- abas ---------- */
+var tabs=[["t-graf","p-graf"],["t-sub","p-sub"],["t-sens","p-sens"],["t-reg","p-reg"],["t-exp","p-exp"]];
+function showTab(id){
+  tabs.forEach(function(t){
+    var on=t[0]===id,b=document.getElementById(t[0]);
+    b.setAttribute("aria-selected",on);b.tabIndex=on?0:-1;
+    document.getElementById(t[1]).hidden=!on;
+  });
+  if(id==="t-sub")renderSub();
+  if(id==="t-sens")renderSens(true);
+  if(id==="t-reg")renderReg();
+  if(id==="t-exp")renderPreview();
+}
+tabs.forEach(function(t,i){
+  var b=document.getElementById(t[0]);
+  b.onclick=function(){showTab(t[0])};
+  b.onkeydown=function(e){
+    var j=-1;
+    if(e.key==="ArrowRight")j=(i+1)%tabs.length;else if(e.key==="ArrowLeft")j=(i+tabs.length-1)%tabs.length;
+    else if(e.key==="Home")j=0;else if(e.key==="End")j=tabs.length-1;
+    if(j>=0){e.preventDefault();showTab(tabs[j][0]);document.getElementById(tabs[j][0]).focus()}
+  };
+});
+
+/* ---------- dados ---------- */
+var S=[
+ {n:"",e:"",lo:"",hi:"",ee:"",te:"",ec:"",tc:"",tp:"",fp:"",fn:"",tn:"",pc:"",pn:"",sg:"",cv:"",ex:false},
+ {n:"",e:"",lo:"",hi:"",ee:"",te:"",ec:"",tc:"",tp:"",fp:"",fn:"",tn:"",pc:"",pn:"",sg:"",cv:"",ex:false}
+];
+var F_EV=[["ee","Eventos (experimental)"],["te","Total (experimental)"],["ec","Eventos (controle)"],["tc","Total (controle)"]];
+var F_EF=[["e","Efeito"],["lo","Limite inferior"],["hi","Limite superior"]];
+var F_DTA=[["tp","Verdadeiros positivos (VP)"],["fp","Falsos positivos (FP)"],["fn","Falsos negativos (FN)"],["tn","Verdadeiros negativos (VN)"]];
+function isDta(){return document.getElementById("entrada").value==="dta"}
+function isPrev(){return document.getElementById("entrada").value==="prev"}
+var F_PREV=[["pc","Casos"],["pn","Total da amostra"]];
+var rowsEl=document.getElementById("rows");
+function isEv(){return document.getElementById("entrada").value==="ev"}
+function fillTipo(){
+  var o=isEv()?[["or","Razão de chances (OR)"],["rr","Risco relativo (RR)"],["rd","Diferença de risco (DR)"]]
+             :[["or","Razão de chances (OR)"],["rr","Risco relativo (RR)"],["hr","Razão de risco instantâneo (HR)"],["md","Diferença de médias (DM)"],["smd","Diferença de médias padronizada (DMP)"]];
+  if(isDta())o=[["sesp","Sensibilidade e especificidade"]];
+  if(isPrev())o=[["logit","Logit"],["ft","Freeman-Tukey (arco seno duplo)"],["glmm","GLMM (logit-normal, máxima verossimilhança)"]];
+  document.getElementById("unidw").hidden=!isPrev();document.getElementById("predw").hidden=!isPrev();
+  document.querySelector('label[for="tipo"]').textContent=isPrev()?"Transformação":"Medida";
+  document.getElementById("tipo").innerHTML=o.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>'}).join("");
+}
+function buildRows(focusLast){
+  var ev=isEv(),dta=isDta(),pv=isPrev(),F=pv?F_PREV:(dta?F_DTA:(ev?F_EV:F_EF));
+  document.getElementById("dica").textContent=pv?"Informe, para cada estudo, o número de casos e o tamanho da amostra. A página calcula a prevalência com IC 95% e combina os estudos em escala logit, Freeman-Tukey ou GLMM (modelo linear generalizado misto, que usa a distribuição binomial exata e dispensa transformar os dados). Para publicação, use metaprop (pacote meta do R).":dta?"Informe, para cada estudo, a tabela 2×2: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. A página calcula sensibilidade e especificidade com IC 95% e combina cada uma separadamente (escala logit). Para publicação, prefira o modelo bivariado (pacote mada do R ou MetaDTA).":ev
+    ?"Informe, para cada estudo, os eventos e o total de participantes nos grupos experimental e controle. A página calcula o efeito e o intervalo de confiança."
+    :"Informe o efeito (OR, RR, HR, DM ou DMP) e o intervalo de confiança de 95% publicados em cada estudo. Eventos e total por grupo são opcionais e podem aparecer na figura exportada.";
+  if(!dta)document.getElementById("dica").textContent+=" Os campos Subgrupo e Covariável (opcionais) alimentam as abas Subgrupos e Meta-regressão.";
+  rowsEl.innerHTML="";
+  S.forEach(function(s,i){
+    var d=document.createElement("div");d.className="study"+(dta?" nosg":"")+(ev||dta||pv?"":" hop");
+    var h='<label class="f nm"><span>Estudo</span><input data-k="n" type="text" placeholder="Nome do estudo" autocomplete="off"></label>'
+      +(dta?'':'<label class="f sgl"><span>Subgrupo</span><input data-k="sg" type="text" placeholder="Ex.: Coorte" autocomplete="off"></label><label class="f cvl"><span>Covariável</span><input data-k="cv" class="num" type="text" inputmode="decimal" placeholder="Ex.: 2015" autocomplete="off"></label>')
+      +'<div class="sn" style="--n:'+F.length+';--m:'+(ev||dta||pv?2:3)+'">';
+    F.forEach(function(f){h+='<label class="f"><span>'+f[1]+'</span><input data-k="'+f[0]+'" class="num" type="text" inputmode="decimal" autocomplete="off"></label>'});
+    h+='</div><button class="btn x rm" type="button" aria-label="Remover estudo '+(i+1)+'"'+(S.length<=2?" disabled":"")+'>×</button>';
+    if(!ev&&!dta&&!pv){h+='<div class="op"><div class="opt">Opcional: eventos e total por grupo (aparecem na figura exportada)</div><div class="sn4">';
+      F_EV.forEach(function(f){h+='<label class="f"><span>'+f[1]+'</span><input data-k="'+f[0]+'" class="num" type="text" inputmode="decimal" autocomplete="off"></label>'});
+      h+='</div></div>'}
+    d.innerHTML=h;
+    d.querySelectorAll("input[data-k]").forEach(function(inp){
+      var key=inp.getAttribute("data-k");
+      inp.value=s[key]||"";
+      inp.oninput=function(){s[key]=inp.value;draw()};
+    });
+    d.querySelector(".rm").onclick=function(){S.splice(i,1);buildRows();draw()};
+    rowsEl.appendChild(d);
+  });
+  if(focusLast){var all=rowsEl.querySelectorAll(".nm input");all[all.length-1].focus()}
+}
+document.getElementById("add").onclick=function(){
+  S.push({n:"",e:"",lo:"",hi:"",ee:"",te:"",ec:"",tc:"",tp:"",fp:"",fn:"",tn:"",pc:"",pn:"",sg:"",cv:"",ex:false});
+  buildRows(true);draw();
+};
+
+/* ---------- cálculo ---------- */
+function num(v){return parseFloat(String(v).trim().replace(",","."))}
+function f1(x){return (Math.round(x*10)/10).toFixed(1)}
+function f2(x){return (Math.round(x*100)/100).toFixed(2)}
+function cdf(x){var t=1/(1+.2316419*x),d=.3989423*Math.exp(-x*x/2);return 1-d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274))))}
+function pTxt(p){return p<0.001?"< 0,001":"= "+(p<0.01?(Math.round(p*1000)/1000).toFixed(3):f2(p)).replace(".",",")}
+function trunc(t,n){return t.length>n?t.slice(0,n-1)+"…":t}
+function ticks(ratio,a,b){
+  if(ratio){
+    var tk=[0.1,0.2,0.25,0.5,1,2,4,5,10].filter(function(t){return t>=a&&t<=b});
+    if(tk.length<3)tk=[0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1,1.2,1.3,1.4,1.5,2,2.5,3].filter(function(t){return t>=a&&t<=b});
+    return tk;
+  }
+  var span=b-a,st=Math.pow(10,Math.floor(Math.log10(span/4))),m=span/4/st;st*=m>5?10:m>2?5:m>1?2:1;
+  var out=[];for(var v=Math.ceil(a/st)*st;v<=b;v+=st)out.push(Math.round(v*1e6)/1e6);return out;
+}
+function counts(s){
+  if(![s.ee,s.te,s.ec,s.tc].some(function(x){return String(x).trim()}))return "empty";
+  var a=num(s.ee),n1=num(s.te),c=num(s.ec),n2=num(s.tc);
+  if([a,n1,c,n2].some(isNaN)||a<0||c<0||n1<=0||n2<=0||a>n1||c>n2||a%1||c%1||n1%1||n2%1)return null;
+  return [a,n1,c,n2];
+}
+var C=null;
+function compute(){
+  var err=document.getElementById("erro");err.textContent="";
+  if(isDta())return computeDTA();
+  if(isPrev())return computePREV();
+  var ev=isEv(),med=document.getElementById("tipo").value,re=document.getElementById("modelo").value==="re";
+  var ratio=(med==="or"||med==="rr"||med==="hr");
+  var g=ratio?Math.log:function(x){return x},inv=ratio?Math.exp:function(x){return x};
+  var keys=ev?["ee","te","ec","tc"]:["e","lo","hi"],rows=[];
+  for(var i=0;i<S.length;i++){
+    var s=S[i];
+    if(!s.n.trim()&&keys.every(function(k){return !s[k].trim()}))continue;
+    var r;
+    if(ev){
+      var a=num(s.ee),n1=num(s.te),c=num(s.ec),n2=num(s.tc);
+      if([a,n1,c,n2].some(isNaN)||a<0||c<0||n1<=0||n2<=0||a>n1||c>n2||a%1||c%1||n1%1||n2%1){
+        err.textContent="Estudo "+(i+1)+": informe números inteiros, com eventos entre 0 e o total de cada grupo.";return null}
+      var A=a,B1=n1,Cc=c,B2=n2,y,se;
+      if(med==="rd"){
+        var p1=A/B1,p2=Cc/B2;
+        if(p1*(1-p1)/B1+p2*(1-p2)/B2<=0){A+=.5;B1+=1;Cc+=.5;B2+=1;p1=A/B1;p2=Cc/B2}
+        y=p1-p2;se=Math.sqrt(p1*(1-p1)/B1+p2*(1-p2)/B2);
+      }else{
+        if(A===0||Cc===0||A===B1||Cc===B2){A+=.5;Cc+=.5;B1+=1;B2+=1}
+        var b=B1-A,d=B2-Cc;
+        if(med==="or"){y=Math.log(A*d/(b*Cc));se=Math.sqrt(1/A+1/b+1/Cc+1/d)}
+        else{y=Math.log((A/B1)/(Cc/B2));se=Math.sqrt(1/A-1/B1+1/Cc-1/B2)}
+      }
+      r={n:s.n.trim()||("Estudo "+(i+1)),ee:a,te:n1,ec:c,tc:n2,y:y,se:se,e:inv(y),lo:inv(y-1.96*se),hi:inv(y+1.96*se)};
+    }else{
+      var e=num(s.e),lo=num(s.lo),hi=num(s.hi);
+      if(isNaN(e)||isNaN(lo)||isNaN(hi)||lo>=hi||(ratio&&(lo<=0||e<=0||hi<=0))){
+        err.textContent="Estudo "+(i+1)+": preencha efeito, limite inferior e limite superior com números (inferior menor que superior"+(ratio?", todos maiores que zero":"")+").";return null}
+      r={n:s.n.trim()||("Estudo "+(i+1)),e:e,lo:lo,hi:hi,y:g(e),se:(g(hi)-g(lo))/3.92};
+      var ct=counts(s);
+      if(ct===null){err.textContent="Estudo "+(i+1)+": nos campos opcionais, informe números inteiros (eventos entre 0 e o total) em todos os quatro campos, ou deixe todos em branco.";return null}
+      if(ct!=="empty"){r.ee=ct[0];r.te=ct[1];r.ec=ct[2];r.tc=ct[3]}
+    }
+    r.idx=i;r.sg=(s.sg||"").trim();r.cv=(s.cv||"").trim();
+    rows.push(r);
+  }
+  if(rows.length===0)return null;
+  if(rows.length<2){err.textContent="Preencha pelo menos 2 estudos para calcular o efeito combinado.";return null}
+  var k=rows.length,sw=0,swy=0,sw2=0,Q=0;
+  rows.forEach(function(r){r.w=1/(r.se*r.se);sw+=r.w;swy+=r.w*r.y;sw2+=r.w*r.w});
+  var yfe=swy/sw;
+  rows.forEach(function(r){Q+=r.w*Math.pow(r.y-yfe,2)});
+  var tau2=Math.max(0,(Q-(k-1))/(sw-sw2/sw)),I2=Q>0?Math.max(0,(Q-(k-1))/Q)*100:0;
+  var sr=0,syr=0,wmax=0,sum={ee:0,te:0,ec:0,tc:0};
+  rows.forEach(function(r){
+    r.wr=re?1/(r.se*r.se+tau2):r.w;sr+=r.wr;syr+=r.wr*r.y;wmax=Math.max(wmax,r.wr);
+    if(r.te!==undefined){sum.ee+=r.ee;sum.te+=r.te;sum.ec+=r.ec;sum.tc+=r.tc}
+  });
+  rows.forEach(function(r){r.pct=100*r.wr/sr});
+  var yp=syr/sr,sep=1/Math.sqrt(sr);
+  return {rows:rows,k:k,ev:ev,cnt:rows.every(function(r){return r.te!==undefined}),ratio:ratio,re:re,g:g,inv:inv,yp:yp,sep:sep,sum:sum,wmax:wmax,
+    mlabel:{or:"OR",rr:"RR",hr:"HR",rd:"DR",md:"DM",smd:"DMP"}[med],
+    pool:{e:inv(yp),lo:inv(yp-1.96*sep),hi:inv(yp+1.96*sep)},tau2:tau2,I2:I2,Q:Q,pv:2*(1-cdf(Math.abs(yp/sep)))};
+}
+
+/* ---------- acurácia diagnóstica ---------- */
+function wilson(x,n){var z=1.96,p=x/n,d=1+z*z/n,c=(p+z*z/(2*n))/d,h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n))/d;return [Math.max(0,c-h),Math.min(1,c+h)]}
+function ilg(y){return 1/(1+Math.exp(-y))}
+function poolDL(st,re){
+  var k=st.length,sw=0,swy=0,sw2=0,Q=0;
+  st.forEach(function(r){r.w=1/(r.se*r.se);sw+=r.w;swy+=r.w*r.y;sw2+=r.w*r.w});
+  var yfe=swy/sw;st.forEach(function(r){Q+=r.w*Math.pow(r.y-yfe,2)});
+  var tau2=Math.max(0,(Q-(k-1))/(sw-sw2/sw)),I2=Q>0?Math.max(0,(Q-(k-1))/Q)*100:0,sr=0,syr=0,wmax=0;
+  st.forEach(function(r){r.wr=re?1/(r.se*r.se+tau2):r.w;sr+=r.wr;syr+=r.wr*r.y;wmax=Math.max(wmax,r.wr)});
+  return {yp:syr/sr,sep:1/Math.sqrt(sr),tau2:tau2,I2:I2,Q:Q,wmax:wmax};
+}
+function mkPanel(label,rows,kx,ky,re){
+  var st=rows.map(function(r){
+    var x=r[kx],n=r[kx]+r[ky],a=x,b=n-x,w=wilson(x,n);
+    if(a===0||b===0){a+=.5;b+=.5}
+    return {p:x/n,lo:w[0],hi:w[1],y:Math.log(a/b),se:Math.sqrt(1/a+1/b)};
+  });
+  var P=poolDL(st,re);
+  return {label:label,st:st,tau2:P.tau2,I2:P.I2,Q:P.Q,wmax:P.wmax,pool:{p:ilg(P.yp),lo:ilg(P.yp-1.96*P.sep),hi:ilg(P.yp+1.96*P.sep)}};
+}
+function computeDTA(){
+  var err=document.getElementById("erro");err.textContent="";
+  var re=document.getElementById("modelo").value==="re",ks=["tp","fp","fn","tn"],rows=[];
+  for(var i=0;i<S.length;i++){
+    var s=S[i];
+    if(!s.n.trim()&&ks.every(function(k){return !s[k].trim()}))continue;
+    var v=ks.map(function(k){return num(s[k])});
+    if(v.some(function(x){return isNaN(x)||x<0||x%1})){err.textContent="Estudo "+(i+1)+": informe números inteiros maiores ou iguais a zero em VP, FP, FN e VN.";return null}
+    if(v[0]+v[2]===0||v[3]+v[1]===0){err.textContent="Estudo "+(i+1)+": é preciso ter participantes com a doença (VP + FN) e sem a doença (VN + FP).";return null}
+    rows.push({n:s.n.trim()||("Estudo "+(i+1)),tp:v[0],fp:v[1],fn:v[2],tn:v[3]});
+  }
+  if(rows.length===0)return null;
+  if(rows.length<2){err.textContent="Preencha pelo menos 2 estudos para calcular as medidas combinadas.";return null}
+  var sum={tp:0,fp:0,fn:0,tn:0};
+  rows.forEach(function(r){sum.tp+=r.tp;sum.fp+=r.fp;sum.fn+=r.fn;sum.tn+=r.tn});
+  return {dta:true,k:rows.length,re:re,rows:rows,sum:sum,panels:[mkPanel("Sensibilidade",rows,"tp","fn",re),mkPanel("Especificidade",rows,"tn","fp",re)]};
+}
+function dtaStats(c){
+  return c.panels.map(function(p){return p.label+" combinada: "+f2(p.pool.p)+" ["+f2(p.pool.lo)+"; "+f2(p.pool.hi)+"], I² = "+Math.round(p.I2)+"%, τ² = "+f2(p.tau2)+"."}).join(" ")
+    +" Cálculo simplificado (cada medida combinada separadamente, em escala logit; IC por estudo de Wilson). Para publicação, use o modelo bivariado.";
+}
+function csvDTA(){
+  var l=["estudo,VP,FP,FN,VN,sensibilidade,sens_inferior,sens_superior,especificidade,esp_inferior,esp_superior"],a=C.panels[0],b=C.panels[1];
+  C.rows.forEach(function(r,i){var x=a.st[i],y=b.st[i];
+    l.push('"'+r.n.replace(/"/g,'""')+'",'+[r.tp,r.fp,r.fn,r.tn,f2(x.p),f2(x.lo),f2(x.hi),f2(y.p),f2(y.lo),f2(y.hi)].join(","))});
+  l.push('"'+(C.re?"Efeitos aleatorios":"Efeito fixo")+'",'+[C.sum.tp,C.sum.fp,C.sum.fn,C.sum.tn,f2(a.pool.p),f2(a.pool.lo),f2(a.pool.hi),f2(b.pool.p),f2(b.pool.lo),f2(b.pool.hi)].join(","));
+  l.push("");l.push("medida,I2_percentual,tau2_logit,Q");
+  C.panels.forEach(function(p){l.push(p.label+","+Math.round(p.I2)+","+f2(p.tau2)+","+f2(p.Q))});
+  return l.join("\n");
+}
+function buildDTA(c,pal,o){
+  o=o||{};
+  var ink=pal.ink,k=c.k,RH=30,top=40,tOff=o.title?40:0,hOff=o.het?30:0,hy=24,W=890;
+  var PP=[{x0:465,x1:595,tx:330},{x0:745,x1:875,tx:610}],CX=[190,230,270,310];
+  function T(x,y,t,a,bold,sz,fill){return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||13)+'"'+(bold?' font-weight="600"':'')+(a?' text-anchor="'+a+'"':'')+' fill="'+(fill||ink)+'">'+esc(t)+'</text>'}
+  var H=tOff+top+(k+2)*RH+46+hOff,s="";
+  if(o.title)s+=T(0,24,o.title,"",1,17);
+  s+='<g transform="translate(0,'+tOff+')">'+T(0,hy,"Estudo","",1);
+  ["VP","FP","FN","VN"].forEach(function(t,i){s+=T(CX[i],hy,t,"end",1,12)});
+  c.panels.forEach(function(pn,j){s+=T(PP[j].tx,hy,pn.label+" [IC 95%]","",1)});
+  c.rows.forEach(function(r,i){
+    var y=top+i*RH+RH/2;
+    s+=T(0,y+4,trunc(r.n,20));
+    [r.tp,r.fp,r.fn,r.tn].forEach(function(v,j){s+=T(CX[j],y+4,v,"end")});
+    c.panels.forEach(function(pn,j){
+      var P=PP[j],d=pn.st[i],sx=function(v){return P.x0+v*(P.x1-P.x0)},sz=6+14*d.wr/pn.wmax;
+      s+=T(P.tx,y+4,f2(d.p)+" ["+f2(d.lo)+"; "+f2(d.hi)+"]")
+       +'<line x1="'+sx(d.lo)+'" x2="'+sx(d.hi)+'" y1="'+y+'" y2="'+y+'" stroke="'+ink+'" stroke-width="1.5"/>'
+       +'<rect x="'+(sx(d.p)-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" fill="'+pal.acc+'"/>';
+    });
+  });
+  var py=top+k*RH+RH+4,ax=top+(k+2)*RH+4;
+  s+='<line x1="0" x2="'+PP[1].x1+'" y1="'+(top+k*RH+4)+'" y2="'+(top+k*RH+4)+'" stroke="'+pal.line+'"/>'
+   +T(0,py+4,c.re?"Efeitos aleatórios":"Efeito fixo","",1);
+  [c.sum.tp,c.sum.fp,c.sum.fn,c.sum.tn].forEach(function(v,j){s+=T(CX[j],py+4,v,"end",1)});
+  c.panels.forEach(function(pn,j){
+    var P=PP[j],sx=function(v){return P.x0+v*(P.x1-P.x0)},q=pn.pool;
+    s+=T(P.tx,py+4,f2(q.p)+" ["+f2(q.lo)+"; "+f2(q.hi)+"]","",1)
+     +'<polygon fill="'+pal.pool+'" points="'+sx(q.lo)+','+py+' '+sx(q.p)+','+(py-9)+' '+sx(q.hi)+','+py+' '+sx(q.p)+','+(py+9)+'"/>'
+     +'<line x1="'+P.x0+'" x2="'+P.x1+'" y1="'+ax+'" y2="'+ax+'" stroke="'+ink+'"/>';
+    [0,0.2,0.4,0.6,0.8,1].forEach(function(t){
+      s+='<line x1="'+sx(t)+'" x2="'+sx(t)+'" y1="'+ax+'" y2="'+(ax+5)+'" stroke="'+ink+'"/>'+T(sx(t),ax+19,String(t),"middle",0,12);
+    });
+  });
+  s+='</g>';
+  if(o.het)s+=T(0,H-10,c.panels.map(function(p){return p.label+": I² = "+Math.round(p.I2)+"%, τ² = "+f2(p.tau2)}).join("; ")+" (escala logit)","",0,12,pal.muted);
+  return {body:s,W:W,H:H};
+}
+
+/* ---------- prevalência ---------- */
+function tcrit(v){var T=[12.706,4.303,3.182,2.776,2.571,2.447,2.365,2.306,2.262,2.228];if(v<=10)return T[v-1];var z=1.96;return z+(Math.pow(z,3)+z)/(4*v)+(5*Math.pow(z,5)+16*Math.pow(z,3)+3*z)/(96*v*v)}
+function ftInv(y,N){y=Math.max(0,Math.min(Math.PI,y));var s=Math.sin(y);if(s<1e-9)return y<1?0:1;var t=s+(s-1/s)/N,v=Math.max(0,1-t*t);return 0.5*(1-(Math.cos(y)>=0?1:-1)*Math.sqrt(v))}
+/* ---------- GLMM (binomial com intercepto aleatório logit-normal) ---------- */
+function ghNodes(n){
+  var x=[],w=[],m=(n+1)>>1,z=0,pp=1,p1,p2,p3;
+  for(var i=0;i<m;i++){
+    if(i===0)z=Math.sqrt(2*n+1)-1.85575*Math.pow(2*n+1,-1/6);
+    else if(i===1)z-=1.14*Math.pow(n,.426)/z;
+    else if(i===2)z=1.86*z-.86*x[0];
+    else if(i===3)z=1.91*z-.91*x[1];
+    else z=2*z-x[i-2];
+    for(var it=0;it<40;it++){
+      p1=Math.pow(Math.PI,-.25);p2=0;
+      for(var j=0;j<n;j++){p3=p2;p2=p1;p1=z*Math.sqrt(2/(j+1))*p2-Math.sqrt(j/(j+1))*p3}
+      pp=Math.sqrt(2*n)*p2;var z1=z;z=z1-p1/pp;if(Math.abs(z-z1)<1e-13)break;
+    }
+    x[i]=z;x[n-1-i]=-z;w[i]=2/(pp*pp);w[n-1-i]=w[i];
+  }
+  return {x:x,w:w};
+}
+var GH=ghNodes(20);
+function spl(t){return t>0?t+Math.log1p(Math.exp(-t)):Math.log1p(Math.exp(t))}
+function glmmNLL(mu,tau,rows){
+  var tot=0,n=GH.x.length,c0=-.5*Math.log(2*Math.PI)+.5*Math.log(2);
+  for(var i=0;i<rows.length;i++){
+    var x=rows[i].x,N=rows[i].N,u=0,s2=1;
+    for(var it=0;it<30;it++){
+      var e=mu+tau*u,p=1/(1+Math.exp(-e)),h1=tau*(x-N*p)-u,h2=-(tau*tau*N*p*(1-p)+1),d=h1/h2;
+      if(d>2)d=2;else if(d<-2)d=-2;
+      u-=d;s2=1/-h2;if(Math.abs(d)<1e-10)break;
+    }
+    var e2=mu+tau*u,p2=1/(1+Math.exp(-e2));
+    var sd=Math.sqrt(1/(tau*tau*N*p2*(1-p2)+1)),mx=-Infinity,a=new Array(n);
+    for(var j=0;j<n;j++){
+      var uj=u+Math.SQRT2*sd*GH.x[j],ej=mu+tau*uj;
+      a[j]=Math.log(GH.w[j])+GH.x[j]*GH.x[j]+x*(-spl(-ej))+(N-x)*(-spl(ej))-.5*uj*uj+Math.log(sd)+c0;
+      if(a[j]>mx)mx=a[j];
+    }
+    var sm=0;for(var j2=0;j2<n;j2++)sm+=Math.exp(a[j2]-mx);
+    tot+=mx+Math.log(sm);
+  }
+  return -tot;
+}
+function nelder(f,x0,step){
+  var n=x0.length,P=[x0.slice()],F;
+  for(var i=0;i<n;i++){var q=x0.slice();q[i]+=step;P.push(q)}
+  F=P.map(f);
+  for(var it=0;it<600;it++){
+    var ord=F.map(function(_,i){return i}).sort(function(a,b){return F[a]-F[b]});
+    P=ord.map(function(i){return P[i]});F=ord.map(function(i){return F[i]});
+    if(Math.abs(F[n]-F[0])<1e-11)break;
+    var c=new Array(n).fill(0);
+    for(var i2=0;i2<n;i2++)for(var d=0;d<n;d++)c[d]+=P[i2][d]/n;
+    function pt(t){return c.map(function(v,d){return v+t*(P[n][d]-v)})}
+    var xr=pt(-1),fr=f(xr);
+    if(fr<F[0]){var xe=pt(-2),fe=f(xe);if(fe<fr){P[n]=xe;F[n]=fe}else{P[n]=xr;F[n]=fr}}
+    else if(fr<F[n-1]){P[n]=xr;F[n]=fr}
+    else{
+      var xc=pt(fr<F[n]?-.5:.5),fc=f(xc);
+      if(fc<Math.min(fr,F[n])){P[n]=xc;F[n]=fc}
+      else for(var k2=1;k2<=n;k2++){P[k2]=P[k2].map(function(v,d){return P[0][d]+.5*(v-P[0][d])});F[k2]=f(P[k2])}
+    }
+  }
+  var b=0;for(var m2=1;m2<=n;m2++)if(F[m2]<F[b])b=m2;
+  return {x:P[b],f:F[b]};
+}
+function fitGLMM(rows,re){
+  var sx=0,sN=0;rows.forEach(function(r){sx+=r.x;sN+=r.N});
+  if(sx===0||sx===sN)return null;
+  var mu0=Math.log(sx/(sN-sx)),pf=sx/sN,seFE=1/Math.sqrt(sN*pf*(1-pf));
+  if(!re)return {mu:mu0,se:seFE,tau2:0,ok:true};
+  var fit=nelder(function(v){
+    if(Math.abs(v[0])>20||v[1]<-8||v[1]>3)return 1e12;
+    return glmmNLL(v[0],Math.exp(v[1]),rows);
+  },[mu0,Math.log(.5)],.4);
+  var mu=fit.x[0],tau=Math.exp(fit.x[1]);
+  if(tau<1e-3){
+    var m0=nelder(function(v){return Math.abs(v[0])>20?1e12:glmmNLL(v[0],0,rows)},[mu0],.4);
+    return {mu:m0.x[0],se:seFE,tau2:0,ok:true};
+  }
+  var h1=1e-3,h2=1e-3,lt=fit.x[1],f0=fit.f;
+  function g(a,b){return glmmNLL(a,Math.exp(b),rows)}
+  var H11=(g(mu+h1,lt)-2*f0+g(mu-h1,lt))/(h1*h1),
+      H22=(g(mu,lt+h2)-2*f0+g(mu,lt-h2))/(h2*h2),
+      H12=(g(mu+h1,lt+h2)-g(mu+h1,lt-h2)-g(mu-h1,lt+h2)+g(mu-h1,lt-h2))/(4*h1*h2),
+      det=H11*H22-H12*H12,v;
+  if(H11>0&&H22>0&&det>0)v=H22/det;else if(H11>0)v=1/H11;else return {ok:false};
+  return {mu:mu,se:Math.sqrt(v),tau2:tau*tau,ok:true};
+}
+function trName(t){return t==="ft"?"Freeman-Tukey":t==="glmm"?"GLMM":"logit"}
+function computePREV(){
+  var err=document.getElementById("erro");err.textContent="";
+  var re=document.getElementById("modelo").value==="re",tr=document.getElementById("tipo").value,m=document.getElementById("unid").value==="mil"?1000:100,rows=[];
+  for(var i=0;i<S.length;i++){
+    var s=S[i];
+    if(!s.n.trim()&&!s.pc.trim()&&!s.pn.trim())continue;
+    var x=num(s.pc),N=num(s.pn);
+    if(isNaN(x)||isNaN(N)||x<0||N<=0||x>N||x%1||N%1){err.textContent="Estudo "+(i+1)+": informe números inteiros, com casos entre 0 e o total da amostra (maior que zero).";return null}
+    rows.push({n:s.n.trim()||("Estudo "+(i+1)),x:x,N:N,idx:i,sg:(s.sg||"").trim(),cv:(s.cv||"").trim()});
+  }
+  if(rows.length===0)return null;
+  if(rows.length<2){err.textContent="Preencha pelo menos 2 estudos para calcular a prevalência combinada.";return null}
+  var iN=0,sum={x:0,N:0};rows.forEach(function(r){iN+=1/r.N;sum.x+=r.x;sum.N+=r.N});
+  var Nh=rows.length/iN;
+  var st=rows.map(function(r){
+    var w=wilson(r.x,r.N),y,se;
+    if(tr==="ft"){y=Math.asin(Math.sqrt(r.x/(r.N+1)))+Math.asin(Math.sqrt((r.x+1)/(r.N+1)));se=Math.sqrt(1/(r.N+.5))}
+    else{var a=r.x,b=r.N-r.x;if(a===0||b===0){a+=.5;b+=.5}y=Math.log(a/b);se=Math.sqrt(1/a+1/b)}
+    return {p:r.x/r.N,lo:w[0],hi:w[1],y:y,se:se};
+  });
+  var P=poolDL(st,re),inv=tr==="ft"?function(y){return ftInv(y,Nh)}:ilg,pi=null;
+  if(tr==="glmm"){
+    var G=fitGLMM(rows,re);
+    if(!G){err.textContent="O GLMM não pode ser estimado quando nenhum participante é caso (ou todos são). Use a transformação Freeman-Tukey.";return null}
+    if(!G.ok){err.textContent="O GLMM não convergiu para estes dados. Use a transformação logit ou Freeman-Tukey.";return null}
+    P.yp=G.mu;P.sep=G.se;P.tau2=G.tau2;P.wmax=0;
+    st.forEach(function(d){d.wr=re?1/(d.se*d.se+G.tau2):1/(d.se*d.se);if(d.wr>P.wmax)P.wmax=d.wr});
+  }
+  var pool={p:inv(P.yp),lo:inv(P.yp-1.96*P.sep),hi:inv(P.yp+1.96*P.sep)};
+  if(document.getElementById("pred").checked&&re&&rows.length>=3){var hf=tcrit(rows.length-2)*Math.sqrt(P.tau2+P.sep*P.sep);pi={lo:inv(P.yp-hf),hi:inv(P.yp+hf)}}
+  return {prev:true,k:rows.length,re:re,tr:tr,mult:m,rows:rows,st:st,pool:pool,pi:pi,tau2:P.tau2,I2:P.I2,Q:P.Q,wmax:P.wmax,sum:sum};
+}
+function prevStats(c){
+  var m=c.mult,u=m===100?"%":"por 1.000";
+  return "Prevalência combinada: "+f1(c.pool.p*m)+" "+u+" [IC 95%: "+f1(c.pool.lo*m)+"; "+f1(c.pool.hi*m)+"]. I² = "+Math.round(c.I2)+"%, τ² = "+f2(c.tau2)+" (escala "+trName(c.tr)+")."
+   +(c.pi?" Intervalo de predição: ["+f1(c.pi.lo*m)+"; "+f1(c.pi.hi*m)+"].":"")
+   +" "+(c.tr==="glmm"?"I² e Q vêm da escala logit; τ² e o efeito combinado vêm do GLMM. ":"")+"IC por estudo de Wilson. Para publicação, confira com metaprop (pacote meta do R).";
+}
+function csvPREV(){
+  var m=C.mult,l=["estudo,casos,total,prevalencia_"+(m===100?"pct":"por_1000")+",inferior,superior,peso_percentual"],sw=0;
+  C.st.forEach(function(d){sw+=d.wr});
+  C.rows.forEach(function(r,i){var d=C.st[i];l.push('"'+r.n.replace(/"/g,'""')+'",'+[r.x,r.N,f1(d.p*m),f1(d.lo*m),f1(d.hi*m),f1(100*d.wr/sw)].join(","))});
+  l.push('"'+(C.re?"Efeitos aleatorios":"Efeito fixo")+'",'+[C.sum.x,C.sum.N,f1(C.pool.p*m),f1(C.pool.lo*m),f1(C.pool.hi*m),"100.0"].join(","));
+  if(C.pi)l.push('"Intervalo de predicao",,,,'+f1(C.pi.lo*m)+","+f1(C.pi.hi*m)+",");
+  l.push("");l.push("I2_percentual,tau2,Q,transformacao");
+  l.push(Math.round(C.I2)+","+f2(C.tau2)+","+f2(C.Q)+","+C.tr);
+  return l.join("\n");
+}
+function buildPREV(c,pal,o){
+  o=o||{};
+  var ink=pal.ink,k=c.k,m=c.mult,evc=o.events===undefined?true:o.events,wt=!!o.weights,pi=c.pi,RH=30,top=40,tOff=o.title?40:0,hOff=o.het?30:0,hy=24;
+  var X0=evc?300:200,X1=X0+280,TX=X1+25,WX=X1+210,W=X1+(wt?225:185),ex=pi?RH:0;
+  function T(x,y,t,a,bold,sz,fill){return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||13)+'"'+(bold?' font-weight="600"':'')+(a?' text-anchor="'+a+'"':'')+' fill="'+(fill||ink)+'">'+esc(t)+'</text>'}
+  var mx=Math.max(c.pool.hi*m,pi?pi.hi*m:0),swr=0;
+  c.st.forEach(function(d){mx=Math.max(mx,d.hi*m);swr+=d.wr});
+  var stp=Math.pow(10,Math.floor(Math.log10(mx/4))),mm=mx/4/stp;stp*=mm>5?10:mm>2?5:mm>1?2:1;
+  var amax=Math.ceil(mx/stp-1e-9)*stp;
+  function sx(v){return X0+Math.min(v,amax)/amax*(X1-X0)}
+  var H=tOff+top+(k+2)*RH+46+hOff+ex,s="";
+  if(o.title)s+=T(0,24,o.title,"",1,17);
+  s+='<g transform="translate(0,'+tOff+')">'+T(0,hy,"Estudo","",1);
+  if(evc)s+=T(215,hy,"Casos","end",1,12)+T(265,hy,"Total","end",1,12);
+  s+=T(TX,hy,"Prevalência [IC 95%]","",1);
+  if(wt)s+=T(WX,hy,"Peso (%)","end",1);
+  c.rows.forEach(function(r,i){
+    var d=c.st[i],y=top+i*RH+RH/2,sz=6+14*d.wr/c.wmax;
+    s+=T(0,y+4,trunc(r.n,evc?20:26));
+    if(evc)s+=T(215,y+4,r.x,"end")+T(265,y+4,r.N,"end");
+    s+='<line x1="'+sx(d.lo*m)+'" x2="'+sx(d.hi*m)+'" y1="'+y+'" y2="'+y+'" stroke="'+ink+'" stroke-width="1.5"/>'
+     +'<rect x="'+(sx(d.p*m)-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" fill="'+pal.acc+'"/>'
+     +T(TX,y+4,f1(d.p*m)+" ["+f1(d.lo*m)+"; "+f1(d.hi*m)+"]");
+    if(wt)s+=T(WX,y+4,f1(100*d.wr/swr),"end");
+  });
+  var py=top+k*RH+RH+4,ax=top+(k+2)*RH+4+ex,q=c.pool;
+  s+='<line x1="0" x2="'+X1+'" y1="'+(top+k*RH+4)+'" y2="'+(top+k*RH+4)+'" stroke="'+pal.line+'"/>'
+   +T(0,py+4,c.re?"Efeitos aleatórios":"Efeito fixo","",1);
+  if(evc)s+=T(215,py+4,c.sum.x,"end",1)+T(265,py+4,c.sum.N,"end",1);
+  s+='<polygon fill="'+pal.pool+'" points="'+sx(q.lo*m)+','+py+' '+sx(q.p*m)+','+(py-9)+' '+sx(q.hi*m)+','+py+' '+sx(q.p*m)+','+(py+9)+'"/>'
+   +T(TX,py+4,f1(q.p*m)+" ["+f1(q.lo*m)+"; "+f1(q.hi*m)+"]","",1);
+  if(wt)s+=T(WX,py+4,"100.0","end",1);
+  if(pi){
+    var p2=py+RH,a=sx(pi.lo*m),b=sx(pi.hi*m);
+    s+=T(0,p2+4,"Intervalo de predição")
+     +'<line x1="'+a+'" x2="'+b+'" y1="'+p2+'" y2="'+p2+'" stroke="'+pal.pool+'" stroke-width="2"/>'
+     +'<line x1="'+a+'" x2="'+a+'" y1="'+(p2-5)+'" y2="'+(p2+5)+'" stroke="'+pal.pool+'" stroke-width="2"/>'
+     +'<line x1="'+b+'" x2="'+b+'" y1="'+(p2-5)+'" y2="'+(p2+5)+'" stroke="'+pal.pool+'" stroke-width="2"/>'
+     +T(TX,p2+4,"["+f1(pi.lo*m)+"; "+f1(pi.hi*m)+"]");
+  }
+  s+='<line x1="'+X0+'" x2="'+X1+'" y1="'+ax+'" y2="'+ax+'" stroke="'+ink+'"/>';
+  for(var v=0;v<=amax+1e-9;v+=stp){
+    s+='<line x1="'+sx(v)+'" x2="'+sx(v)+'" y1="'+ax+'" y2="'+(ax+5)+'" stroke="'+ink+'"/>'+T(sx(v),ax+19,String(Math.round(v*1e6)/1e6),"middle",0,12);
+  }
+  s+=T((X0+X1)/2,ax+37,m===100?"Prevalência (%)":"Prevalência (por 1.000)","middle",0,12)+'</g>';
+  if(o.het)s+=T(0,H-10,"Heterogeneidade: I² = "+Math.round(c.I2)+"%, τ² = "+f2(c.tau2)+" (escala "+trName(c.tr)+"), Q = "+f2(c.Q)+" (gl = "+(k-1)+")","",0,12,pal.muted);
+  return {body:s,W:W,H:H};
+}
+
+/* ---------- desenho (tela e exportação) ---------- */
+function build(c,pal,o){
+  o=o||{};
+  var g=c.g,k=c.k,ev=(o.events===undefined?c.ev:(o.events&&c.cnt)),wt=!!o.weights,ink=pal.ink;
+  var RH=30,top=ev?48:36,tOff=o.title?40:0,hOff=o.het?30:0;
+  var X0=ev?410:200,X1=X0+(ev?260:320),TX=X1+25,WX=X1+215,W=X1+(wt?230:185),hy=ev?34:20;
+  function T(x,y,t,a,bold,sz,fill){return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||13)+'"'+(bold?' font-weight="600"':'')+(a?' text-anchor="'+a+'"':'')+' fill="'+(fill||ink)+'">'+esc(t)+'</text>'}
+  var vals=[0,c.yp-1.96*c.sep,c.yp+1.96*c.sep];
+  c.rows.forEach(function(r){vals.push(r.y,g(r.lo),g(r.hi))});
+  var mn=Math.min.apply(null,vals),mx=Math.max.apply(null,vals),pad=(mx-mn)*.06;mn-=pad;mx+=pad;
+  function sx(v){return X0+(v-mn)/(mx-mn)*(X1-X0)}
+  var H=tOff+top+(k+2)*RH+46+hOff,s="";
+  if(o.title)s+=T(0,24,o.title,"",1,17);
+  s+='<g transform="translate(0,'+tOff+')">'+T(0,hy,"Estudo","",1);
+  if(ev)s+=T(225,16,"Experimental","middle",1,12)+T(335,16,"Controle","middle",1,12)
+    +T(215,hy,"Eventos","end",1,12)+T(265,hy,"Total","end",1,12)+T(325,hy,"Eventos","end",1,12)+T(375,hy,"Total","end",1,12);
+  s+=T(TX,hy,c.mlabel+" [IC 95%]","",1);
+  if(wt)s+=T(WX,hy,"Peso (%)","end",1);
+  c.rows.forEach(function(r,i){
+    var y=top+i*RH+RH/2,sz=6+14*r.wr/c.wmax;
+    s+=T(0,y+4,trunc(r.n,ev?20:26));
+    if(ev)s+=T(215,y+4,r.ee,"end")+T(265,y+4,r.te,"end")+T(325,y+4,r.ec,"end")+T(375,y+4,r.tc,"end");
+    s+='<line x1="'+sx(g(r.lo))+'" x2="'+sx(g(r.hi))+'" y1="'+y+'" y2="'+y+'" stroke="'+ink+'" stroke-width="1.5"/>'
+     +'<rect x="'+(sx(r.y)-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" fill="'+pal.acc+'"/>'
+     +T(TX,y+4,f2(r.e)+' ['+f2(r.lo)+'; '+f2(r.hi)+']');
+    if(wt)s+=T(WX,y+4,f1(r.pct),"end");
+  });
+  var py=top+k*RH+RH+4,ax=top+(k+2)*RH+4,nul=sx(0),yp=c.yp,sep=c.sep;
+  s+='<line x1="'+X0+'" x2="'+X1+'" y1="'+(top+k*RH+4)+'" y2="'+(top+k*RH+4)+'" stroke="'+pal.line+'"/>'
+   +T(0,py+4,c.re?"Efeitos aleatórios":"Efeito fixo","",1);
+  if(ev)s+=T(215,py+4,c.sum.ee,"end",1)+T(265,py+4,c.sum.te,"end",1)+T(325,py+4,c.sum.ec,"end",1)+T(375,py+4,c.sum.tc,"end",1);
+  s+='<polygon fill="'+pal.pool+'" points="'+sx(yp-1.96*sep)+','+py+' '+sx(yp)+','+(py-9)+' '+sx(yp+1.96*sep)+','+py+' '+sx(yp)+','+(py+9)+'"/>'
+   +T(TX,py+4,f2(c.pool.e)+' ['+f2(c.pool.lo)+'; '+f2(c.pool.hi)+']',"",1);
+  if(wt)s+=T(WX,py+4,"100.0","end",1);
+  s+='<line x1="'+nul+'" x2="'+nul+'" y1="'+(top-4)+'" y2="'+ax+'" stroke="'+ink+'" stroke-dasharray="3 3"/>'
+   +'<line x1="'+X0+'" x2="'+X1+'" y1="'+ax+'" y2="'+ax+'" stroke="'+ink+'"/>';
+  ticks(c.ratio,c.inv(mn),c.inv(mx)).forEach(function(t){
+    var x=sx(g(t));if(x<X0-1||x>X1+1)return;
+    s+='<line x1="'+x+'" x2="'+x+'" y1="'+ax+'" y2="'+(ax+5)+'" stroke="'+ink+'"/>'+T(x,ax+19,t,"middle",0,12);
+  });
+  s+='</g>';
+  if(o.het)s+=T(0,H-10,"Heterogeneidade: I² = "+Math.round(c.I2)+"%, τ² = "+f2(c.tau2)+", Q = "+f2(c.Q)+" (gl = "+(k-1)+"); efeito combinado: p "+pTxt(c.pv),"",0,12,pal.muted);
+  return {body:s,W:W,H:H};
+}
+var PAL_SCREEN={ink:"currentColor",acc:"var(--accent)",pool:"var(--pool)",line:"var(--line)",muted:"var(--muted)"};
+var PAL_EXPORT={ink:"#16202e",acc:"#0b7a75",pool:"#c8452b",line:"#d5dce5",muted:"#5a6676"};
+
+function draw(){
+  var svg=document.getElementById("plot"),stats=document.getElementById("stats");
+  C=compute();
+  if(!C){svg.innerHTML="";svg.removeAttribute("viewBox");stats.textContent="";return}
+  var b=C.dta?buildDTA(C,PAL_SCREEN,{}):C.prev?buildPREV(C,PAL_SCREEN,{}):build(C,PAL_SCREEN,{});
+  svg.setAttribute("viewBox","0 0 "+b.W+" "+b.H);
+  svg.style.minWidth=Math.round(b.W*.85)+"px";
+  svg.innerHTML=b.body;
+  stats.textContent=C.dta?dtaStats(C):C.prev?prevStats(C):"Heterogeneidade: I² = "+Math.round(C.I2)+"%, τ² = "+f2(C.tau2)+", Q = "+f2(C.Q)+" (gl = "+(C.k-1)+"). Efeito combinado: p "+pTxt(C.pv)+".";
+  if(!document.getElementById("p-exp").hidden)renderPreview();
+}
+document.getElementById("entrada").addEventListener("change",function(){fillTipo();buildRows();draw()});
+["tipo","modelo","unid","pred"].forEach(function(id){document.getElementById(id).addEventListener("input",draw)});
+
+/* ---------- subgrupos e sensibilidade ---------- */
+function $(id){return document.getElementById(id)}
+function lgam(z){var c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,0.1208650973866179e-2,-0.5395239384953e-5],y=z,x=z,t=x+5.5;t-=(x+.5)*Math.log(t);var q=1.000000000190015;for(var j=0;j<6;j++)q+=c[j]/++y;return -t+Math.log(2.5066282746310005*q/x)}
+function gammq(a,x){
+  if(x<a+1){var ap=a,sum=1/a,del=sum;for(var n=0;n<500;n++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-15)break}
+    return 1-sum*Math.exp(-x+a*Math.log(x)-lgam(a))}
+  var b=x+1-a,c=1e300,d=1/b,h=d;
+  for(var i=1;i<500;i++){var an=-i*(i-a);b+=2;d=an*d+b;if(Math.abs(d)<1e-300)d=1e-300;c=b+an/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;var dl=d*c;h*=dl;if(Math.abs(dl-1)<1e-15)break}
+  return Math.exp(-x+a*Math.log(x)-lgam(a))*h;
+}
+function chiSurv(x,df){return x<=0?1:gammq(df/2,x/2)}
+function harm(L){var t=0;L.forEach(function(r){t+=1/r.N});return L.length/t}
+function qcsv(t){return '"'+String(t).replace(/"/g,'""')+'"'}
+
+function ctxOf(c){
+  if(c.prev){
+    var m=c.mult;
+    return {kind:"prev",tr:c.tr,mname:"prevalência",gl:c.tr==="glmm",re:c.re,scale:m,nullv:null,fmt:f1,
+      axisLabel:m===100?"Prevalência (%)":"Prevalência (por 1.000)",estLabel:"Prevalência [IC 95%]",
+      back:function(y,L){return c.tr==="ft"?ftInv(y,harm(L)):ilg(y)},
+      L:c.rows.map(function(r,i){var d=c.st[i];return {idx:r.idx,n:r.n,sg:r.sg,cv:r.cv,y:d.y,se:d.se,x:r.x,N:r.N,e:d.p*m,lo:d.lo*m,hi:d.hi*m}})};
+  }
+  return {kind:c.ratio?"ratio":"diff",tr:"",mname:c.mlabel,gl:false,re:c.re,scale:1,nullv:c.ratio?1:0,fmt:f2,
+    axisLabel:c.mlabel,estLabel:c.mlabel+" [IC 95%]",
+    back:function(y){return c.inv(y)},
+    L:c.rows.map(function(r){return {idx:r.idx,n:r.n,sg:r.sg,cv:r.cv,y:r.y,se:r.se,e:r.e,lo:r.lo,hi:r.hi}})};
+}
+function poolG(L,re,gl,t2fix){
+  var k=L.length,sw=0,swy=0,sw2=0,Q=0;
+  L.forEach(function(r){var w=1/(r.se*r.se);sw+=w;swy+=w*r.y;sw2+=w*w});
+  var yfe=swy/sw;L.forEach(function(r){Q+=Math.pow(r.y-yfe,2)/(r.se*r.se)});
+  var C0=sw-sw2/sw,tdl=(k>1&&C0>0)?Math.max(0,(Q-(k-1))/C0):0,I2=(k>1&&Q>0)?Math.max(0,(Q-(k-1))/Q)*100:0,useRe=re&&k>1;
+  if(gl){
+    var G=fitGLMM(L.map(function(r){return {x:r.x,N:r.N}}),useRe);
+    if(!G||!G.ok)return null;
+    return {k:k,yp:G.mu,sep:G.se,tau2:G.tau2,I2:I2,Q:Q,C0:C0};
+  }
+  var t2=!re?0:(t2fix!==undefined?t2fix:(useRe?tdl:0)),sr=0,syr=0;
+  L.forEach(function(r){var w=1/(r.se*r.se+t2);sr+=w;syr+=w*r.y});
+  return {k:k,yp:syr/sr,sep:1/Math.sqrt(sr),tau2:t2,I2:I2,Q:Q,C0:C0};
+}
+function pooledX(X,L,re,t2fix){
+  var P=poolG(L,re,X.gl,t2fix);if(!P)return null;
+  P.e=X.back(P.yp,L)*X.scale;P.lo=X.back(P.yp-1.96*P.sep,L)*X.scale;P.hi=X.back(P.yp+1.96*P.sep,L)*X.scale;
+  return P;
+}
+function baseMsg(){
+  if(!C)return "Preencha pelo menos 2 estudos na aba Gráfico.";
+  if(C.dta)return "Subgrupos e sensibilidade ainda não estão disponíveis para acurácia diagnóstica.";
+  return null;
+}
+
+function analysisSub(){
+  var bad=baseMsg();if(bad)return {ok:false,msg:bad};
+  var X=ctxOf(C),re=X.re,groups=[],map={},skipped=0;
+  X.L.forEach(function(r){
+    var lab=(r.sg||"").trim();if(!lab){skipped++;return}
+    var key=lab.toLowerCase();
+    if(!map[key]){map[key]={label:lab,L:[]};groups.push(map[key])}
+    map[key].L.push(r);
+  });
+  if(groups.length<2)return {ok:false,msg:"Preencha o campo Subgrupo dos estudos, na aba Gráfico, com pelo menos dois grupos diferentes (por exemplo, Coorte e Caso-controle)."};
+  var common=$("sgtau").value==="com"&&re&&!X.gl,tauC=0,all=[];
+  groups.forEach(function(g){all=all.concat(g.L)});
+  if(common){
+    var sq=0,sdf=0,sc=0;
+    groups.forEach(function(g){if(g.L.length>1){var q=poolG(g.L,false,false);sq+=q.Q;sdf+=g.L.length-1;sc+=q.C0}});
+    tauC=sc>0?Math.max(0,(sq-sdf)/sc):0;
+  }
+  var wmax=0;
+  groups.forEach(function(g){
+    g.P=pooledX(X,g.L,re,common?tauC:undefined);
+    var t2=g.P?g.P.tau2:0;
+    g.W=g.L.map(function(r){return 1/(r.se*r.se+t2)});
+    g.sW=g.W.reduce(function(a,b){return a+b},0);
+    g.W.forEach(function(w){if(w>wmax)wmax=w});
+  });
+  var use=groups.filter(function(g){return g.P});
+  if(use.length<2)return {ok:false,msg:"Não foi possível estimar o efeito de pelo menos dois subgrupos. Confira os dados."};
+  var sW=0,sWy=0,Qb=0;
+  use.forEach(function(g){g.Wg=1/(g.P.sep*g.P.sep);sW+=g.Wg;sWy+=g.Wg*g.P.yp});
+  var yb=sWy/sW;use.forEach(function(g){Qb+=g.Wg*Math.pow(g.P.yp-yb,2)});
+  var dfb=use.length-1,pb=chiSurv(Qb,dfb),Pall=pooledX(X,all,re);
+  var rows=[],fm=X.fmt;
+  groups.forEach(function(g){
+    rows.push({t:"h",label:g.label+" (k = "+g.L.length+")"});
+    g.L.forEach(function(r,i){rows.push({t:"s",label:r.n,e:r.e,lo:r.lo,hi:r.hi,w:g.W[i]/wmax,pct:100*g.W[i]/g.sW})});
+    rows.push(g.P?{t:"p",label:g.L.length===1?"Subtotal (1 estudo)":"Subtotal",e:g.P.e,lo:g.P.lo,hi:g.P.hi,pct:100}:{t:"p",label:"Subtotal",na:true});
+    rows.push({t:"b"});
+  });
+  rows.push(Pall?{t:"p",label:"Total (k = "+all.length+")",e:Pall.e,lo:Pall.lo,hi:Pall.hi}:{t:"p",label:"Total",na:true});
+  var het=groups.filter(function(g){return g.P&&g.L.length>1}).map(function(g){return g.label+" "+Math.round(g.P.I2)+"%"});
+  var test="Diferença entre subgrupos: Q = "+f2(Qb)+", gl = "+dfb+", p "+pTxt(pb);
+  var foot=[test];if(het.length)foot.push("I² dentro dos subgrupos: "+het.join("; "));
+  var sm=[test+". "+(pb<0.05?"Há evidência estatística de diferença entre os subgrupos.":"Não há evidência estatística de diferença entre os subgrupos; com poucos estudos, o teste tem baixo poder.")];
+  if(X.gl)sm.push("No GLMM, o teste compara as estimativas dos subgrupos (teste de Wald).");
+  if(!re)sm.push("Com efeito fixo, não há τ².");
+  else if(common)sm.push("τ² comum a todos os subgrupos = "+f2(tauC)+".");
+  else if(X.gl)sm.push("No GLMM, cada subgrupo tem o próprio τ².");
+  if(groups.some(function(g){return g.L.length===1}))sm.push("Subgrupos com 1 estudo mostram a estimativa do próprio estudo.");
+  var naG=groups.filter(function(g){return !g.P}).map(function(g){return g.label});
+  if(naG.length)sm.push("Não foi possível estimar o subgrupo "+naG.join(", ")+" (por exemplo, sem nenhum caso no GLMM); ele ficou fora do teste. Tente outra transformação.");
+  if(skipped)sm.push(skipped+(skipped===1?" estudo sem subgrupo ficou fora":" estudos sem subgrupo ficaram fora")+" desta análise.");
+  sm.push("Os pesos são calculados dentro de cada subgrupo.");
+  sm.push("A análise de subgrupos é exploratória: defina os subgrupos antes de ver os resultados.");
+  var l=["estudo,subgrupo,estimativa,inferior,superior,peso_no_subgrupo_pct"];
+  groups.forEach(function(g){
+    g.L.forEach(function(r,i){l.push([qcsv(r.n),qcsv(g.label),fm(r.e),fm(r.lo),fm(r.hi),f1(100*g.W[i]/g.sW)].join(","))});
+    if(g.P)l.push([qcsv("Subtotal"),qcsv(g.label),fm(g.P.e),fm(g.P.lo),fm(g.P.hi),"100.0"].join(","));
+  });
+  if(Pall)l.push([qcsv("Total"),qcsv(""),fm(Pall.e),fm(Pall.lo),fm(Pall.hi),""].join(","));
+  l.push("");l.push("teste_diferenca_subgrupos,Q,gl,p");l.push(",,"+f2(Qb)+","+dfb+","+(pb<0.001?"<0.001":f2(pb)));
+  return {ok:true,spec:{kind:X.kind,nullv:X.nullv,fmt:fm,axisLabel:X.axisLabel,estLabel:X.estLabel,weights:true,wlabel:"Peso (%)",rows:rows,foot:foot},summary:sm.join(" "),csv:l.join("\n")};
+}
+
+function analysisSens(){
+  var bad=baseMsg();if(bad)return {ok:false,msg:bad};
+  var X=ctxOf(C),L=X.L,re=X.re,fm=X.fmt,rows=[],csv=["cenario,k,estimativa,inferior,superior,I2_percentual,tau2"];
+  function hp(P,k){return(P&&k>1)?P.I2:null}
+  function add(name,P,k){csv.push([qcsv(name),k,P?fm(P.e):"",P?fm(P.lo):"",P?fm(P.hi):"",(P&&k>1)?Math.round(P.I2):"",(P&&k>1)?f2(P.tau2):""].join(","))}
+  var fe=pooledX(X,L,false),rr=pooledX(X,L,true),sel=re?rr:fe;
+  rows.push({t:"h",label:"Todos os estudos (k = "+L.length+")"});
+  rows.push(fe?{t:"p",label:"Efeito fixo",e:fe.e,lo:fe.lo,hi:fe.hi,pct:hp(fe,L.length)}:{t:"p",label:"Efeito fixo",na:true});
+  rows.push(rr?{t:"p",label:"Efeitos aleatórios",e:rr.e,lo:rr.lo,hi:rr.hi,pct:hp(rr,L.length)}:{t:"p",label:"Efeitos aleatórios",na:true});
+  add("Todos - efeito fixo",fe,L.length);add("Todos - efeitos aleatorios",rr,L.length);
+  rows.push({t:"b"});
+  rows.push({t:"h",label:"Omitindo um estudo por vez"});
+  var loo=[];
+  L.forEach(function(r,i){
+    var Li=L.filter(function(_,j){return j!==i}),P=pooledX(X,Li,re);
+    loo.push({r:r,P:P});
+    rows.push(P?{t:"o",label:"Sem "+r.n,e:P.e,lo:P.lo,hi:P.hi,pct:hp(P,Li.length)}:{t:"o",label:"Sem "+r.n,na:true});
+    add("Sem "+r.n,P,Li.length);
+  });
+  var out=L.filter(function(r){return S[r.idx]&&S[r.idx].ex}),manual=null,manMsg="",manNames="",manK=0;
+  if(out.length){
+    var keep=L.filter(function(r){return !(S[r.idx]&&S[r.idx].ex)});
+    if(keep.length<1)manMsg="Todos os estudos estão excluídos. Desmarque ao menos um.";
+    else{
+      manual=pooledX(X,keep,re);
+      var nm=out.map(function(r){return r.n}).join(", ");
+      manNames=nm;manK=keep.length;
+      rows.push({t:"b"});rows.push({t:"h",label:"Exclusão manual ("+out.length+(out.length===1?" estudo":" estudos")+")"});
+      out.slice(0,8).forEach(function(r){rows.push({t:"t",label:"– "+r.n})});
+      if(out.length>8)rows.push({t:"t",label:"… e mais "+(out.length-8)});
+      rows.push(manual?{t:"p",label:"Resultado sem eles (k = "+keep.length+")",e:manual.e,lo:manual.lo,hi:manual.hi,pct:hp(manual,keep.length)}:{t:"p",label:"Resultado sem eles",na:true});
+      if(!manual)manMsg="Não foi possível estimar o efeito sem os estudos excluídos (por exemplo, nenhum caso restante no GLMM). Tente outra transformação ou desmarque algum estudo.";
+      add("Exclusao manual (sem "+nm+")",manual,keep.length);
+    }
+  }
+  var vals=loo.filter(function(x){return x.P}).map(function(x){return x.P.e}),sm=[];
+  if(vals.length&&sel){
+    sm.push("Modelo usado na omissão: "+(re?"efeitos aleatórios":"efeito fixo")+". Ao omitir um estudo por vez, o efeito combinado varia de "+fm(Math.min.apply(null,vals))+" a "+fm(Math.max.apply(null,vals))+" (com todos os estudos: "+fm(sel.e)+").");
+    if(X.nullv!==null){
+      var sig=function(P){return P.lo>X.nullv||P.hi<X.nullv},base=sig(sel),ch=loo.filter(function(x){return x.P&&sig(x.P)!==base}).map(function(x){return x.r.n});
+      sm.push(ch.length?"A significância estatística (IC 95% excluir ou não o valor nulo) muda ao omitir: "+ch.join(", ")+".":"A significância estatística não muda em nenhum cenário.");
+    }
+  }
+  var hv=loo.filter(function(x){return x.P&&x.P.k>1});
+  if(sel&&L.length>1&&hv.length){
+    var h2=hv.map(function(x){return x.P.I2}),hmin=Math.min.apply(null,h2),hmax=Math.max.apply(null,h2),pick=hv.filter(function(x){return x.P.I2===hmin})[0];
+    var ht="Heterogeneidade: I² = "+Math.round(sel.I2)+"% com todos os estudos; ao omitir um estudo, varia de "+Math.round(hmin)+"% a "+Math.round(hmax)+"%.";
+    if(sel.I2-hmin>=10)ht+=" A omissão de "+pick.r.n+" é a que mais reduz o I² (para "+Math.round(hmin)+"%).";
+    if(X.gl||C.tr==="ft")ht+=" O I² vem da escala "+(X.gl?"logit":"Freeman-Tukey")+".";
+    sm.push(ht);
+  }
+  if(manual)sm.push("Sem os estudos excluídos manualmente ("+manNames+"; k = "+manK+"): "+fm(manual.e)+" ["+fm(manual.lo)+"; "+fm(manual.hi)+"].");
+  if(re&&fe&&rr)sm.push("Efeito fixo: "+fm(fe.e)+" ["+fm(fe.lo)+"; "+fm(fe.hi)+"]; efeitos aleatórios: "+fm(rr.e)+" ["+fm(rr.lo)+"; "+fm(rr.hi)+"].");
+  return {ok:true,spec:{kind:X.kind,nullv:X.nullv,ref:sel?sel.e:null,fmt:fm,axisLabel:X.axisLabel,estLabel:X.estLabel,leftHeader:"Cenário",hetcol:true,wlabel:"I²",wfmt:function(v){return Math.round(v)+"%"},rows:rows,foot:[]},summary:sm.join(" "),csv:csv.join("\n"),warn:manMsg};
+}
+
+function makeAxis(kind,vals,nullv,X0,X1){
+  var sx,tk=[];
+  if(kind==="prev"){
+    var m=Math.max.apply(null,vals.concat([0]));if(!(m>0))m=1;
+    var stp=Math.pow(10,Math.floor(Math.log10(m/4))),q=m/4/stp;stp*=q>5?10:q>2?5:q>1?2:1;
+    var amax=Math.ceil(m/stp-1e-9)*stp;
+    sx=function(v){return X0+Math.max(0,Math.min(v,amax))/amax*(X1-X0)};
+    for(var v=0;v<=amax+1e-9;v+=stp)tk.push(Math.round(v*1e6)/1e6);
+  }else{
+    var lg=kind==="ratio",tv=vals.map(function(v){return lg?Math.log(v):v});
+    tv.push(lg?Math.log(nullv):nullv);
+    var mn=Math.min.apply(null,tv),mx=Math.max.apply(null,tv),pad=(mx-mn)*.06||.5;mn-=pad;mx+=pad;
+    sx=function(v){return X0+((lg?Math.log(v):v)-mn)/(mx-mn)*(X1-X0)};
+    tk=ticks(lg,lg?Math.exp(mn):mn,lg?Math.exp(mx):mx);
+  }
+  return {sx:sx,ticks:tk};
+}
+function buildGen(sp,pal,o){
+  o=o||{};
+  var ink=pal.ink,rows=sp.rows,RH=26,top=40,tOff=o.title?40:0,wt=(!!sp.weights&&o.weights!==false)||(!!sp.hetcol&&o.het!==false);
+  var ft=(o.het!==false&&sp.foot)?sp.foot:[];
+  var X0=250,X1=X0+290,TX=X1+25,WX=TX+190,W=wt?WX+12:TX+180;
+  var vals=[];rows.forEach(function(r){if(r.e!=null&&!r.na)vals.push(r.lo,r.hi,r.e)});
+  if(sp.ref!=null)vals.push(sp.ref);
+  var ax=makeAxis(sp.kind,vals,sp.nullv,X0,X1);
+  function T(x,y,t,a,bold,sz,fill){return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||13)+'"'+(bold?' font-weight="600"':'')+(a?' text-anchor="'+a+'"':'')+' fill="'+(fill||ink)+'">'+esc(t)+'</text>'}
+  var n=rows.length,axY=top+n*RH+6,H=tOff+axY+52+(ft.length?ft.length*18+8:0),s="";
+  if(o.title)s+=T(0,24,o.title,"",1,17);
+  s+='<g transform="translate(0,'+tOff+')">'+T(0,24,sp.leftHeader||"Estudo","",1)+T(TX,24,sp.estLabel,"",1);
+  if(wt)s+=T(WX,24,sp.wlabel||"Peso (%)","end",1);
+  if(sp.nullv!=null)s+='<line x1="'+ax.sx(sp.nullv)+'" x2="'+ax.sx(sp.nullv)+'" y1="'+(top-4)+'" y2="'+axY+'" stroke="'+ink+'" stroke-dasharray="3 3"/>';
+  if(sp.ref!=null)s+='<line x1="'+ax.sx(sp.ref)+'" x2="'+ax.sx(sp.ref)+'" y1="'+(top-4)+'" y2="'+axY+'" stroke="'+pal.pool+'" stroke-dasharray="2 3"/>';
+  rows.forEach(function(r,i){
+    var y=top+i*RH+RH/2;
+    if(r.t==="b")return;
+    if(r.t==="h"){s+=T(0,y+4,trunc(r.label,46),"",1);return}
+    if(r.t==="t"){s+=T(14,y+4,trunc(r.label,36),"",0,12,pal.muted);return}
+    var bold=r.t==="p";
+    s+=T(0,y+4,trunc(r.label,33),"",bold);
+    if(r.na){s+=T(TX,y+4,"não estimável","",0,13,pal.muted);return}
+    var xl=ax.sx(r.lo),xh=ax.sx(r.hi),xe=ax.sx(r.e);
+    if(r.t==="p")s+='<polygon fill="'+pal.pool+'" points="'+xl+','+y+' '+xe+','+(y-8)+' '+xh+','+y+' '+xe+','+(y+8)+'"/>';
+    else{var sz=r.t==="s"?6+14*r.w:8;
+      s+='<line x1="'+xl+'" x2="'+xh+'" y1="'+y+'" y2="'+y+'" stroke="'+ink+'" stroke-width="1.5"/><rect x="'+(xe-sz/2)+'" y="'+(y-sz/2)+'" width="'+sz+'" height="'+sz+'" fill="'+pal.acc+'"/>'}
+    s+=T(TX,y+4,sp.fmt(r.e)+" ["+sp.fmt(r.lo)+"; "+sp.fmt(r.hi)+"]","",bold);
+    if(wt&&r.pct!=null)s+=T(WX,y+4,(sp.wfmt||f1)(r.pct),"end",bold);
+  });
+  s+='<line x1="'+X0+'" x2="'+X1+'" y1="'+axY+'" y2="'+axY+'" stroke="'+ink+'"/>';
+  ax.ticks.forEach(function(t){var x=ax.sx(t);s+='<line x1="'+x+'" x2="'+x+'" y1="'+axY+'" y2="'+(axY+5)+'" stroke="'+ink+'"/>'+T(x,axY+19,String(t),"middle",0,12)});
+  s+=T((X0+X1)/2,axY+37,sp.axisLabel,"middle",0,12)+'</g>';
+  ft.forEach(function(t,i){s+=T(0,tOff+axY+58+i*18+8,t,"",0,12,pal.muted)});
+  return {body:s,W:W,H:H};
+}
+function drawGen(id,spec){
+  var svg=$(id),b=buildGen(spec,PAL_SCREEN,{});
+  svg.setAttribute("viewBox","0 0 "+b.W+" "+b.H);svg.style.minWidth=Math.round(b.W*.85)+"px";svg.innerHTML=b.body;
+}
+function clearGen(id){var svg=$(id);svg.innerHTML="";svg.removeAttribute("viewBox")}
+function renderSub(){
+  var a=analysisSub(),msg=$("sub-msg"),st=$("sub-stats"),sel=$("sgtau");
+  sel.disabled=!!(C&&!C.dta&&(!C.re||C.tr==="glmm"));
+  if(!a.ok){clearGen("plot-sub");msg.textContent=a.msg;st.textContent="";return}
+  msg.textContent="";drawGen("plot-sub",a.spec);st.textContent=a.summary;
+}
+function renderExList(){
+  var box=$("exlist");box.innerHTML="";
+  var bad=baseMsg();$("exfs").hidden=!!bad;
+  if(bad)return;
+  C.rows.forEach(function(r){
+    var d=document.createElement("div"),id="ex"+r.idx;d.className="chk";
+    d.innerHTML='<input type="checkbox" id="'+id+'"><label for="'+id+'"></label>';
+    d.querySelector("label").textContent=r.n;
+    var cb=d.querySelector("input");cb.checked=!!S[r.idx].ex;
+    cb.onchange=function(){S[r.idx].ex=cb.checked;renderSens(false)};
+    box.appendChild(d);
+  });
+}
+function renderSens(rebuild){
+  if(rebuild!==false)renderExList();
+  var a=analysisSens(),msg=$("sens-msg"),st=$("sens-stats");
+  if(!a.ok){clearGen("plot-sens");msg.textContent=a.msg;st.textContent="";return}
+  msg.textContent=a.warn||"";drawGen("plot-sens",a.spec);st.textContent=a.summary;
+}
+$("sgtau").addEventListener("input",renderSub);
+
+/* ---------- meta-regressão ---------- */
+function f3(x){return (Math.round(x*1000)/1000).toFixed(3)}
+function betacf(a,b,x){
+  var qab=a+b,qap=a+1,qam=a-1,c=1,d=1-qab*x/qap;if(Math.abs(d)<1e-300)d=1e-300;d=1/d;var h=d;
+  for(var m=1;m<=300;m++){
+    var m2=2*m,aa=m*(b-m)*x/((qam+m2)*(a+m2));
+    d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;h*=d*c;
+    aa=-(a+m)*(qab+m)*x/((a+m2)*(qap+m2));
+    d=1+aa*d;if(Math.abs(d)<1e-300)d=1e-300;c=1+aa/c;if(Math.abs(c)<1e-300)c=1e-300;d=1/d;
+    var del=d*c;h*=del;if(Math.abs(del-1)<3e-15)break;
+  }
+  return h;
+}
+function betai(a,b,x){
+  if(x<=0)return 0;if(x>=1)return 1;
+  var bt=Math.exp(lgam(a+b)-lgam(a)-lgam(b)+a*Math.log(x)+b*Math.log(1-x));
+  return x<(a+1)/(a+b+2)?bt*betacf(a,b,x)/a:1-bt*betacf(b,a,1-x)/b;
+}
+function tTwo(t,df){return betai(df/2,.5,df/(df+t*t))}
+function tCrit(df){var lo=0,hi=1000;for(var i=0;i<200;i++){var mid=(lo+hi)/2;if(tTwo(mid,df)>0.05)lo=mid;else hi=mid}return (lo+hi)/2}
+function wlsFit(rows,w,xb){
+  var S0=0,S1=0,S2=0,T0=0,T1=0,i;
+  for(i=0;i<rows.length;i++){var wi=w[i],xc=rows[i].x-xb,y=rows[i].r.y;S0+=wi;S1+=wi*xc;S2+=wi*xc*xc;T0+=wi*y;T1+=wi*xc*y}
+  var det=S0*S2-S1*S1,b1=(S0*T1-S1*T0)/det,b0=(S2*T0-S1*T1)/det,rss=0;
+  for(i=0;i<rows.length;i++){var e=rows[i].r.y-b0-b1*(rows[i].x-xb);rss+=w[i]*e*e}
+  return {b0:b0,b1:b1,v0:S2/det,v1:S0/det,c01:-S1/det,rss:rss,S0:S0,S1:S1,S2:S2,det:det};
+}
+function analysisReg(){
+  var bad=baseMsg();if(bad)return {ok:false,msg:bad};
+  var X=ctxOf(C),re=X.re,nm=($("cvnome").value||"").trim()||"Covariável",kh=$("cvteste").value==="kh"&&re,rows=[],skipped=0,i;
+  for(i=0;i<X.L.length;i++){
+    var r=X.L[i],raw=String(r.cv||"").trim();
+    if(raw===""){skipped++;continue}
+    var x=num(raw);
+    if(isNaN(x))return {ok:false,msg:"A covariável do estudo “"+r.n+"” não é um número. Use apenas números (por exemplo, 2015 ou 54,3)."};
+    rows.push({r:r,x:x});
+  }
+  var k=rows.length;
+  if(k<3)return {ok:false,msg:"Preencha a Covariável (um número) de pelo menos 3 estudos na aba Gráfico."};
+  var xs=rows.map(function(o){return o.x}),xmin=Math.min.apply(null,xs),xmax=Math.max.apply(null,xs);
+  if(xmin===xmax)return {ok:false,msg:"A covariável tem o mesmo valor em todos os estudos. É preciso haver variação para a meta-regressão."};
+  var xb=xs.reduce(function(a,b){return a+b},0)/k,df=k-2,L=rows.map(function(o){return o.r});
+  var wfe=rows.map(function(o){return 1/(o.r.se*o.r.se)}),f0=wlsFit(rows,wfe,xb),QE=f0.rss,B00=0,B01=0,B11=0;
+  for(i=0;i<k;i++){var w2=wfe[i]*wfe[i],xc=rows[i].x-xb;B00+=w2;B01+=w2*xc;B11+=w2*xc*xc}
+  var C0=f0.S0-(f0.S2*B00-2*f0.S1*B01+f0.S0*B11)/f0.det;
+  var tau2=(re&&C0>0)?Math.max(0,(QE-df)/C0):0;
+  var wre=rows.map(function(o){return 1/(o.r.se*o.r.se+tau2)}),f=wlsFit(rows,wre,xb),sc=kh?f.rss/df:1;
+  var crit=kh?tCrit(df):1.96,se1=Math.sqrt(f.v1*sc),b1=f.b1,lo1=b1-crit*se1,hi1=b1+crit*se1,stat=b1/se1;
+  var pv=kh?tTwo(stat,df):chiSurv(stat*stat,1),I2r=QE>0?Math.max(0,(QE-df)/QE)*100:0,pQE=chiSurv(QE,df);
+  var tot=poolG(L,true,false),R2=(re&&tot&&tot.tau2>0)?Math.max(0,1-tau2/tot.tau2)*100:null;
+  var wmax=Math.max.apply(null,wre),sumw=wre.reduce(function(a,b){return a+b},0);
+  var line=[],NP=60;
+  for(i=0;i<=NP;i++){
+    var xx=xmin+(xmax-xmin)*i/NP,d=xx-xb,yt=f.b0+b1*d,sf=Math.sqrt(Math.max(0,(f.v0+d*d*f.v1+2*d*f.c01)*sc));
+    line.push({x:xx,e:X.back(yt,L)*X.scale,lo:X.back(yt-crit*sf,L)*X.scale,hi:X.back(yt+crit*sf,L)*X.scale});
+  }
+  var pts=rows.map(function(o,j){return {x:o.x,e:o.r.e,w:wre[j]/wmax,pct:100*wre[j]/sumw,label:o.r.n}});
+  var tname=kh?"Knapp-Hartung, t com "+df+" gl":"Wald, z",slope;
+  if(X.kind==="ratio")slope="Fator multiplicativo do "+X.mname+" por unidade de "+nm+": "+f3(Math.exp(b1))+" ["+f3(Math.exp(lo1))+"; "+f3(Math.exp(hi1))+"]";
+  else if(X.kind==="diff")slope="Diferença ("+X.mname+") por unidade de "+nm+": "+f3(b1)+" ["+f3(lo1)+"; "+f3(hi1)+"]";
+  else slope="Inclinação por unidade de "+nm+" (escala "+(X.tr==="ft"?"Freeman-Tukey":"logit")+"): "+f3(b1)+" ["+f3(lo1)+"; "+f3(hi1)+"]";
+  var res="τ² residual = "+f2(tau2)+"; I² residual = "+Math.round(I2r)+"%"+(R2!==null?"; R² = "+Math.round(R2)+"%":"")+"; k = "+k;
+  var foot=[trunc(slope,95)+", p "+pTxt(pv)+" ("+tname+")",res],sm=[];
+  if(k<10)sm.push("Atenção: com k = "+k+" estudos, a meta-regressão tem pouco poder e resultados instáveis (recomendam-se ao menos 10 estudos por covariável).");
+  sm.push(slope+", p "+pTxt(pv)+" ("+tname+").");
+  if(X.kind==="prev"&&X.tr!=="ft")sm.push("Na escala logit, a razão de chances por unidade é "+f3(Math.exp(b1))+" ["+f3(Math.exp(lo1))+"; "+f3(Math.exp(hi1))+"].");
+  sm.push("Heterogeneidade residual: τ² = "+f2(tau2)+", I² = "+Math.round(I2r)+"%, QE = "+f2(QE)+" (gl = "+df+", p "+pTxt(pQE)+")."+(R2!==null?" A covariável explica cerca de "+Math.round(R2)+"% do τ² total ("+f2(tot.tau2)+"), medida instável com poucos estudos.":(re?" R² não calculável (τ² total = 0).":"")));
+  if(!re)sm.push("Com efeito fixo, o modelo não tem τ² e o teste é o de Wald.");
+  if(X.gl)sm.push("No GLMM, a meta-regressão usa a escala logit (mínimos quadrados ponderados).");
+  if(skipped)sm.push(skipped+(skipped===1?" estudo sem covariável ficou fora":" estudos sem covariável ficaram fora")+" desta análise.");
+  sm.push("A associação é entre estudos, não entre indivíduos, e não prova causa. Escolha a covariável antes de ver os dados.");
+  var fm=X.fmt,cs=["estudo,covariavel,estimativa,inferior,superior,peso_pct"];
+  rows.forEach(function(o,j){cs.push([qcsv(o.r.n),o.x,fm(o.r.e),fm(o.r.lo),fm(o.r.hi),f1(pts[j].pct)].join(","))});
+  cs.push("");cs.push("resultado,valor");
+  cs.push("covariavel,"+qcsv(nm));cs.push("k,"+k);cs.push("teste,"+qcsv(tname));
+  cs.push("inclinacao_modelo,"+f3(b1));cs.push("inclinacao_inferior,"+f3(lo1));cs.push("inclinacao_superior,"+f3(hi1));cs.push("p,"+(pv<0.001?"<0.001":f3(pv)));
+  cs.push("tau2_residual,"+f2(tau2));cs.push("QE,"+f2(QE));cs.push("gl,"+df);cs.push("I2_residual_pct,"+Math.round(I2r));
+  cs.push("R2_pct,"+(R2!==null?Math.round(R2):""));
+  return {ok:true,kind:X.kind,nullv:X.nullv,axisLabel:X.axisLabel,cvname:nm,xmin:xmin,xmax:xmax,pts:pts,line:line,foot:foot,summary:sm.join(" "),csv:cs.join("\n")};
+}
+function buildReg(a,pal,o){
+  o=o||{};
+  var ink=pal.ink,W=820,tOff=o.title?40:0,ML=76,MR=24,MT=20,PH=380,PB=66,ft=(o.het!==false&&a.foot)?a.foot:[];
+  var X0=ML,X1=W-MR,Yb=MT+PH,Yt=MT;
+  function T(x,y,t,an,bold,sz,fill,extra){return '<text x="'+x+'" y="'+y+'" font-size="'+(sz||13)+'"'+(bold?' font-weight="600"':'')+(an?' text-anchor="'+an+'"':'')+(extra||'')+' fill="'+(fill||ink)+'">'+esc(t)+'</text>'}
+  var vals=[];a.pts.forEach(function(p){vals.push(p.e)});a.line.forEach(function(p){vals.push(p.lo,p.hi)});
+  var ay=makeAxis(a.kind,vals,a.nullv,Yb,Yt),pad=(a.xmax-a.xmin)*.06,xmn=a.xmin-pad,xmx=a.xmax+pad;
+  function sxx(v){return X0+(v-xmn)/(xmx-xmn)*(X1-X0)}
+  var s="";
+  if(o.title)s+=T(0,24,o.title,"",1,17);
+  s+='<g transform="translate(0,'+tOff+')">';
+  ay.ticks.forEach(function(t){var y=ay.sx(t);s+='<line x1="'+X0+'" x2="'+X1+'" y1="'+y+'" y2="'+y+'" stroke="'+pal.line+'"/>'+T(X0-8,y+4,String(t),"end",0,12)});
+  ticks(false,xmn,xmx).forEach(function(t){var x=sxx(t);s+='<line x1="'+x+'" x2="'+x+'" y1="'+Yb+'" y2="'+(Yb+5)+'" stroke="'+ink+'"/>'+T(x,Yb+19,String(t),"middle",0,12)});
+  s+='<line x1="'+X0+'" x2="'+X0+'" y1="'+Yt+'" y2="'+Yb+'" stroke="'+ink+'"/><line x1="'+X0+'" x2="'+X1+'" y1="'+Yb+'" y2="'+Yb+'" stroke="'+ink+'"/>';
+  if(a.nullv!=null){var yn=ay.sx(a.nullv);s+='<line x1="'+X0+'" x2="'+X1+'" y1="'+yn+'" y2="'+yn+'" stroke="'+ink+'" stroke-dasharray="3 3"/>'}
+  var up=a.line.map(function(p){return sxx(p.x)+","+ay.sx(p.hi)}),dn=a.line.slice().reverse().map(function(p){return sxx(p.x)+","+ay.sx(p.lo)});
+  s+='<polygon points="'+up.concat(dn).join(" ")+'" fill="'+pal.pool+'" fill-opacity="0.15"/>'
+   +'<polyline points="'+a.line.map(function(p){return sxx(p.x)+","+ay.sx(p.e)}).join(" ")+'" fill="none" stroke="'+pal.pool+'" stroke-width="2"/>';
+  a.pts.forEach(function(p){s+='<circle cx="'+sxx(p.x)+'" cy="'+ay.sx(p.e)+'" r="'+(4+12*Math.sqrt(p.w))+'" fill="'+pal.acc+'" fill-opacity="0.55" stroke="'+pal.acc+'"/>'});
+  var ym=(Yt+Yb)/2;
+  s+=T(18,ym,a.axisLabel,"middle",0,12,ink,' transform="rotate(-90 18 '+ym+')"')+T((X0+X1)/2,Yb+40,a.cvname,"middle",0,13)
+   +T((X0+X1)/2,Yb+58,"Tamanho da bolha proporcional ao peso; faixa = IC 95% da reta","middle",0,11,pal.muted)+'</g>';
+  ft.forEach(function(t,i){s+=T(0,tOff+Yb+PB+14+i*18,t,"",0,12,pal.muted)});
+  return {body:s,W:W,H:tOff+Yb+PB+(ft.length?ft.length*18+14:6)};
+}
+function renderReg(){
+  var a=analysisReg(),msg=$("reg-msg"),st=$("reg-stats"),svg=$("plot-reg");
+  $("cvteste").disabled=!!(C&&!C.dta&&!C.re);
+  if(!a.ok){svg.innerHTML="";svg.removeAttribute("viewBox");msg.textContent=a.msg;st.textContent="";return}
+  msg.textContent="";
+  var b=buildReg(a,PAL_SCREEN,{});svg.setAttribute("viewBox","0 0 "+b.W+" "+b.H);svg.style.minWidth=Math.round(b.W*.8)+"px";svg.innerHTML=b.body;
+  st.textContent=a.summary;
+}
+["cvnome","cvteste"].forEach(function(id){$(id).addEventListener("input",renderReg)});
+
+/* ---------- importar planilha ---------- */
+function mkRow(){return {n:"",e:"",lo:"",hi:"",ee:"",te:"",ec:"",tc:"",tp:"",fp:"",fn:"",tn:"",pc:"",pn:"",sg:"",cv:"",ex:false}}
+function getMode(){return isDta()?"dta":isPrev()?"prev":isEv()?"ev":"ef"}
+var IMP_REQ={ef:["e","lo","hi"],ev:["ee","te","ec","tc"],dta:["tp","fp","fn","tn"],prev:["pc","pn"]};
+var IMP_ALL={ef:["n","sg","cv","e","lo","hi","ee","te","ec","tc"],ev:["n","sg","cv","ee","te","ec","tc"],dta:["n","tp","fp","fn","tn"],prev:["n","sg","cv","pc","pn"]};
+var IMP_HEAD={
+  ef:["Estudo","Subgrupo","Covariável","Efeito","Limite inferior","Limite superior","Eventos (experimental)","Total (experimental)","Eventos (controle)","Total (controle)"],
+  ev:["Estudo","Subgrupo","Covariável","Eventos (experimental)","Total (experimental)","Eventos (controle)","Total (controle)"],
+  dta:["Estudo","VP","FP","FN","VN"],
+  prev:["Estudo","Subgrupo","Covariável","Casos","Total da amostra"]};
+var IMP_LABEL={ef:"Efeito e intervalo de confiança",ev:"Eventos e total por grupo",dta:"Acurácia diagnóstica",prev:"Prevalência"};
+function normH(t){return String(t==null?"":t).normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function evClass(h){
+  var t=/total|amostra|sample|participantes|pacientes|patients|tamanho|(^| )n( |$)/.test(h)?"t":(/evento|event|desfecho|outcome/.test(h)?"e":null);
+  var a=/control|ctrl|ctl|placebo|compar|grupo 2|group 2|braco 2/.test(h)?"c":(/exp|trat|treat|interv|ativ|activ|grupo 1|group 1|braco 1/.test(h)?"x":null);
+  if(!t||!a)return null;
+  return {e:{x:"ee",c:"ec"},t:{x:"te",c:"tc"}}[t][a];
+}
+function fieldOf(h,mode){
+  if(!h)return null;
+  var all=IMP_ALL[mode];
+  function has(k){return all.indexOf(k)>=0}
+  if(has("sg")&&/^(subgrupos?|subgroups?|grupo|group|categoria|category|desenho|design|tipo de estudo|study design)( .*)?$/.test(h))return "sg";
+  if(has("cv")&&/^(covariaveis|covariavel|covariate|covariates|covariable|moderador|moderator|preditor|predictor|ano|year)( .*)?$/.test(h))return "cv";
+  if(has("n")&&/^(estudos?|study|studies|autor|autores|author|authors|nome|referencia|ref|id)( .*)?$/.test(h))return "n";
+  if(mode==="dta"){
+    if(/^(vp|tp)( |$)|verdadeiros? positivos?|true positives?/.test(h))return "tp";
+    if(/^fp( |$)|falsos? positivos?|false positives?/.test(h))return "fp";
+    if(/^fn( |$)|falsos? negativos?|false negatives?/.test(h))return "fn";
+    if(/^(vn|tn)( |$)|verdadeiros? negativos?|true negatives?/.test(h))return "tn";
+    return null;
+  }
+  if(mode==="prev"){
+    if(/total|amostra|sample|denominador|participantes|populacao|population|tamanho|^n$/.test(h))return "pn";
+    if(/caso|case|evento|event|numerador|positiv|prevalent|^x$/.test(h))return "pc";
+    return null;
+  }
+  if(mode==="ef"){
+    if(/inferior|lower|^(ic |ci )?(inf|low|li|lo|lcl|lci|ll)( |$)/.test(h))return "lo";
+    if(/superior|upper|^(ic |ci )?(sup|up|ls|hi|ucl|uci|ul)( |$)/.test(h))return "hi";
+    if(/^(efeito|effect|estimativa|estimate|or|rr|hr|dm|dmp|md|smd|es|odds ratio|risk ratio|hazard ratio|razao de chances|risco relativo|razao de risco|tamanho do efeito|effect size|point estimate)( |$)/.test(h))return "e";
+  }
+  var k=evClass(h);
+  return k&&has(k)?k:null;
+}
+function findHeader(rows,mode){
+  for(var i=0;i<Math.min(rows.length,15);i++){
+    var r=rows[i]||[],map={},used={};
+    for(var c=0;c<r.length;c++){var k=fieldOf(normH(r[c]),mode);if(k&&!used[k]){map[c]=k;used[k]=1}}
+    if(IMP_REQ[mode].every(function(k){return used[k]}))return {row:i,map:map,head:r};
+  }
+  return null;
+}
+function cstr(v){if(v==null)return "";if(typeof v==="number")return String(parseFloat(v.toPrecision(12)));if(v instanceof Date)return "";return String(v).trim()}
+function parseCSV(t){
+  t=t.replace(/^﻿/,"");
+  var first=t.split(/\r?\n/)[0]||"",cn={";":0,",":0,"\t":0};
+  for(var i0=0;i0<first.length;i0++)if(cn[first[i0]]!==undefined)cn[first[i0]]++;
+  var d=cn[";"]>0&&cn[";"]>=cn[","]&&cn[";"]>=cn["\t"]?";":(cn["\t"]>cn[","]?"\t":",");
+  var rows=[],row=[],cur="",q=false;
+  for(var i=0;i<t.length;i++){
+    var c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+    else if(c==='"')q=true;
+    else if(c===d){row.push(cur);cur=""}
+    else if(c==="\n"||c==="\r"){if(c==="\r"&&t[i+1]==="\n")i++;row.push(cur);rows.push(row);row=[];cur=""}
+    else cur+=c;
+  }
+  if(cur!==""||row.length){row.push(cur);rows.push(row)}
+  return rows;
+}
+function decodeText(buf){try{return new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){return new TextDecoder("windows-1252").decode(buf)}}
+var xlsxP=null;
+function loadXLSX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  if(!xlsxP)xlsxP=new Promise(function(res,rej){
+    var sc=document.createElement("script");
+    sc.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    sc.onload=function(){window.XLSX?res(window.XLSX):rej({lib:true})};
+    sc.onerror=function(){xlsxP=null;rej({lib:true})};
+    document.head.appendChild(sc);
+  });
+  return xlsxP;
+}
+function impMsg(t,bad){var m=$("imp-msg");m.textContent=t;m.style.color=bad?"var(--pool)":""}
+function nonBlank(s){return ["n","e","lo","hi","ee","te","ec","tc","tp","fp","fn","tn","pc","pn","sg","cv"].some(function(k){return String(s[k]||"").trim()!==""})}
+function applyImport(rows,name,sheet,nsheets){
+  var mode=getMode(),h=findHeader(rows,mode);
+  if(!h){
+    var other=Object.keys(IMP_REQ).filter(function(m){return m!==mode&&findHeader(rows,m)});
+    if(other.length){impMsg("Esta planilha parece ser do modo “"+IMP_LABEL[other[0]]+"”. Troque o campo Dados de entrada e importe de novo.",true);return}
+    impMsg("Não encontrei as colunas esperadas nas primeiras linhas da planilha. Colunas obrigatórias neste modo: "+IMP_REQ[mode].map(function(k){return {e:"Efeito",lo:"Limite inferior",hi:"Limite superior",ee:"Eventos (experimental)",te:"Total (experimental)",ec:"Eventos (controle)",tc:"Total (controle)",tp:"VP",fp:"FP",fn:"FN",vn:"VN",tn:"VN",pc:"Casos",pn:"Total da amostra"}[k]}).join(", ")+". Use Baixar modelo.",true);
+    return;
+  }
+  var out=[];
+  for(var i=h.row+1;i<rows.length;i++){
+    var r=rows[i]||[],o=mkRow(),any=false;
+    Object.keys(h.map).forEach(function(c){var v=cstr(r[c]);if(v!=="")any=true;o[h.map[c]]=v});
+    if(any)out.push(o);
+  }
+  if(!out.length){impMsg("Não há linhas de dados abaixo do cabeçalho.",true);return}
+  var cut=out.length>500;if(cut)out=out.slice(0,500);
+  var add=$("imp-add").checked,keep=add?S.filter(nonBlank):[];
+  S.length=0;keep.concat(out).forEach(function(o){S.push(o)});
+  while(S.length<2)S.push(mkRow());
+  var ign=[];h.head.forEach(function(v,c){if(cstr(v)!==""&&!h.map[c])ign.push(cstr(v))});
+  buildRows();draw();
+  impMsg("Importados "+out.length+(out.length===1?" estudo":" estudos")+" de "+name+(sheet?" (planilha “"+sheet+"”"+(nsheets>1?", a primeira de "+nsheets:"")+")":"")+". "+(add?"Adicionados aos estudos atuais.":"Os dados anteriores foram substituídos.")+(ign.length?" Colunas ignoradas: "+ign.join(", ")+".":"")+(cut?" Só os 500 primeiros estudos foram importados.":""));
+}
+function importFile(file){
+  if(file.size>8*1024*1024){impMsg("Arquivo grande demais (limite de 8 MB).",true);return}
+  impMsg("Lendo a planilha…");
+  var ext=(file.name.split(".").pop()||"").toLowerCase();
+  file.arrayBuffer().then(function(buf){
+    if(/^(csv|txt|tsv)$/.test(ext))return {rows:parseCSV(decodeText(buf)),sheet:"",n:1};
+    return loadXLSX().then(function(X){
+      var wb=X.read(buf,{type:"array"}),nm=wb.SheetNames[0];
+      return {rows:X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:""}),sheet:nm,n:wb.SheetNames.length};
+    });
+  }).then(function(r){applyImport(r.rows,file.name,r.sheet,r.n)}).catch(function(e){
+    impMsg(e&&e.lib?"Não foi possível carregar o leitor de Excel (verifique a conexão). Salve a planilha como CSV e importe de novo.":"Não foi possível ler o arquivo. Confira se é .xlsx, .xls ou .csv.",true);
+  });
+}
+$("imp").onclick=function(){$("arq").click()};
+$("arq").onchange=function(){var f=this.files&&this.files[0];if(f)importFile(f);this.value=""};
+$("tpl").onclick=function(){
+  var mode=getMode(),head=IMP_HEAD[mode],nm="modelo-"+{ef:"efeito",ev:"eventos",dta:"acuracia",prev:"prevalencia"}[mode];
+  impMsg("Preparando o modelo…");
+  loadXLSX().then(function(X){
+    var ws=X.utils.aoa_to_sheet([head]);ws["!cols"]=head.map(function(t){return {wch:Math.max(14,t.length+2)}});
+    var wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,"Dados");
+    return {name:nm+".xlsx",data:new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})};
+  }).catch(function(){return {name:nm+".csv",data:head.join(";")+"\n"}})
+  .then(function(f){return save(f.name,f.data).then(function(ok){impMsg(ok?"Modelo "+f.name+" baixado. Preencha uma linha por estudo e use Importar do Excel.":"Não foi possível baixar o modelo.",!ok)})});
+};
+
+/* ---------- exportação ---------- */
+var figMsgTxt="";
+function figMsg(){return figMsgTxt||"Preencha pelo menos 2 estudos na aba Gráfico."}
+function exportSVG(scale){
+  var o={title:document.getElementById("titulo").value.trim(),het:document.getElementById("het").checked,weights:document.getElementById("pesos").checked,events:document.getElementById("evt").checked};
+  var fg=$("figsel").value,b=null;figMsgTxt="";
+  if(fg==="reg"){
+    var ar=analysisReg();
+    if(!ar.ok){figMsgTxt=ar.msg;return null}
+    b=buildReg(ar,PAL_EXPORT,o);
+  }else if(fg==="sub"||fg==="sens"){
+    var a=fg==="sub"?analysisSub():analysisSens();
+    if(!a.ok){figMsgTxt=a.msg;return null}
+    b=buildGen(a.spec,PAL_EXPORT,o);
+  }else{
+    if(!C)return null;
+    b=C.dta?buildDTA(C,PAL_EXPORT,o):C.prev?buildPREV(C,PAL_EXPORT,o):build(C,PAL_EXPORT,o);
+  }
+  var sz=scale?' width="'+(b.W*scale)+'" height="'+(b.H*scale)+'"':"";
+  var str='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+b.W+' '+b.H+'"'+sz+' font-family="Arial, Helvetica, sans-serif">'
+    +(document.getElementById("fundo").checked?'<rect width="100%" height="100%" fill="#ffffff"/>':'')+b.body+'</svg>';
+  return {str:str,W:b.W,H:b.H};
+}
+function renderPreview(){
+  var p=document.getElementById("prev");setMsg("");
+  var ok=!!(C&&(C.cnt||C.prev)),ce=document.getElementById("evt"),nt=document.getElementById("evtnota");
+  var dm=!!(C&&C.dta);
+  document.querySelector('label[for="evt"]').textContent=(C&&C.prev)?"Incluir casos e total da amostra":"Incluir eventos e total por grupo";
+  var fg=$("figsel").value;
+  ce.disabled=!ok||dm;document.getElementById("pesos").disabled=dm;nt.hidden=!C||(ok&&!dm);$("het").disabled=false;
+  nt.textContent=dm?"No modo de acurácia, a figura sempre inclui VP, FP, FN e VN, e a opção de pesos não se aplica.":"A opção de eventos e total por grupo fica disponível quando todos os estudos têm esses quatro campos preenchidos na aba Gráfico.";
+  if(fg!=="main"){
+    ce.disabled=true;$("pesos").disabled=(fg==="sens"||fg==="reg");$("het").disabled=false;nt.hidden=false;
+    nt.textContent=fg==="reg"?"Na figura de meta-regressão, a opção de heterogeneidade mostra, abaixo do gráfico, o resultado da inclinação e a heterogeneidade residual. Pesos e eventos não se aplicam.":fg==="sub"?"Na figura de subgrupos, os pesos são calculados dentro de cada subgrupo, e a opção de heterogeneidade mostra o teste de diferença entre subgrupos. Eventos e total não aparecem.":"Na figura de sensibilidade, a opção de heterogeneidade mostra a coluna de I² de cada cenário. Pesos e eventos não se aplicam.";
+  }
+  var r=exportSVG(0);
+  if(!r){p.innerHTML='<p class="err" style="padding:.5rem">'+esc(figMsg())+'</p>';return}
+  p.innerHTML=r.str;
+  p.querySelector("svg").style.minWidth=Math.round(r.W*.85)+"px";
+}
+["titulo","fundo","het","pesos","evt","figsel"].forEach(function(id){document.getElementById(id).addEventListener("input",renderPreview)});
+
+var dl=null,dlTried=false;
+function getDL(){
+  if(dlTried)return Promise.resolve(dl);
+  dlTried=true;
+  if(!window.claude||!window.claude.use)return Promise.resolve(null);
+  return window.claude.use("downloads").then(function(d){dl=d;return d}).catch(function(){return null});
+}
+function setMsg(t){document.getElementById("msg").textContent=t}
+function browserSave(name,data){
+  try{
+    var types={png:"image/png",svg:"image/svg+xml",csv:"text/csv;charset=utf-8",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},ext=name.split(".").pop();
+    var blob=data instanceof Blob?data:new Blob([data],{type:types[ext]||"text/plain"});
+    var url=URL.createObjectURL(blob),a=document.createElement("a");
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},1500);
+    setMsg("Arquivo "+name+" baixado.");return true;
+  }catch(e){setMsg("Não foi possível baixar o arquivo. Tente outro navegador.");return false}
+}
+function save(name,data){
+  if(typeof data==="string"&&/\.csv$/.test(name)&&data.charCodeAt(0)!==0xFEFF)data="\ufeff"+data;
+  return getDL().then(function(d){
+    if(!d)return browserSave(name,data);
+    return d.save({filename:name,data:data}).then(function(){setMsg("Arquivo "+name+" salvo.");return true})
+    .catch(function(e){
+      var c=e&&e.code;
+      setMsg(c==="declined"?"Download cancelado.":c==="host_unavailable"?"Este app não salva arquivos. Abra a página em um navegador ou computador.":"Não foi possível salvar. Tente novamente.");
+      return false;
+    });
+  });
+}
+document.getElementById("baixar").onclick=function(){
+  var fmt=$("fmt").value,fg=$("figsel").value,base={main:"forest-plot",sub:"forest-plot-subgrupos",sens:"forest-plot-sensibilidade",reg:"forest-plot-metarregressao"}[fg];
+  if(fmt==="svg"){var r0=exportSVG(0);if(!r0){setMsg(figMsg());return}save(base+".svg",r0.str)}
+  else if(fmt==="csv"){
+    if(fg!=="main"){var a=fg==="sub"?analysisSub():fg==="reg"?analysisReg():analysisSens();if(!a.ok){setMsg(a.msg);return}save(base+".csv",a.csv);return}
+    if(!C){setMsg("Preencha pelo menos 2 estudos na aba Gráfico.");return}
+    if(C.dta){save("forest-plot.csv",csvDTA());return}
+    if(C.prev){save("forest-plot.csv",csvPREV());return}
+    var ev=C.cnt,l=[(ev?"estudo,eventos_exp,total_exp,eventos_ctrl,total_ctrl,":"estudo,")+"efeito,inferior,superior,peso_percentual"];
+    C.rows.forEach(function(r){
+      l.push('"'+r.n.replace(/"/g,'""')+'",'+(ev?[r.ee,r.te,r.ec,r.tc].join(",")+",":"")+f2(r.e)+","+f2(r.lo)+","+f2(r.hi)+","+f1(r.pct));
+    });
+    l.push('"'+(C.re?"Efeitos aleatorios":"Efeito fixo")+'",'+(ev?[C.sum.ee,C.sum.te,C.sum.ec,C.sum.tc].join(",")+",":"")+f2(C.pool.e)+","+f2(C.pool.lo)+","+f2(C.pool.hi)+",100.0");
+    l.push("");l.push("I2_percentual,tau2,Q,p_efeito_combinado");
+    l.push(Math.round(C.I2)+","+f2(C.tau2)+","+f2(C.Q)+","+(C.pv<0.001?"<0.001":f2(C.pv)));
+    save("forest-plot.csv",l.join("\n"));
+  }else{
+    var sc=+$("esc").value,r=exportSVG(sc);
+    if(!r){setMsg(figMsg());return}
+    var img=new Image();
+    img.onload=function(){
+      var cv=document.createElement("canvas");cv.width=r.W*sc;cv.height=r.H*sc;
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      cv.toBlob(function(b){b?save(base+".png",b):setMsg("Não foi possível gerar o PNG. Use SVG.")},"image/png");
+    };
+    img.onerror=function(){setMsg("Não foi possível gerar o PNG neste ambiente. Use SVG.")};
+    img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(r.str);
+  }
+};
+document.getElementById("copiar").onclick=function(){
+  var r=exportSVG(0);if(!r){setMsg(figMsg());return}
+  try{navigator.clipboard.writeText(r.str).then(function(){setMsg("Código SVG copiado.")},function(){setMsg("Não foi possível copiar.")})}catch(e){setMsg("Não foi possível copiar.")}
+};
+
+fillTipo();buildRows();draw();
+</script>
+</body>
+</html>
