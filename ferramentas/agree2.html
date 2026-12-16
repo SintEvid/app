@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGREE II — avaliação de diretrizes</title>
+<meta name="claude:search" content="Ferramenta AGREE II em duas abas para avaliar a qualidade metodológica de diretrizes clínicas. Na aba Avaliar, os avaliadores dão notas de 1 a 7 aos 23 itens e veem os escores padronizados por domínio; na aba Comparar e exportar, as diretrizes aparecem lado a lado com ponto de corte e exportação para Word (.docx). Calculadora de apoio a revisões de diretrizes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070d22);--ink:light-dark(#0b1433,#e8ecfb);--mute:light-dark(#4a5375,#a3abc9);--line:light-dark(#dfe3f0,#1f2a4d);--card:light-dark(#f4f6fc,#0e1733);--navy:#0b1433;--acc:#e8452c;--d1:#3b4fd8;--d2:#4fc1c6;--d3:#e8452c;--d4:#f7e463;--d5:#f29a3a;--d6:#9b7cf0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.05;margin:0 0 .5em}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:20px;line-height:1.2}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+section{padding:56px 0;border-top:1px solid var(--line)}
+p{max-width:70ch}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--d1);outline-offset:2px}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}code{overflow-wrap:anywhere}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+header{background:var(--navy);color:#fff;padding:28px 0 0}
+header h1{font-size:clamp(30px,4.5vw,44px);color:#fff;margin-bottom:.35em}
+header p{color:#cfd6f5;margin:0 0 18px}
+.tabs{display:flex;gap:4px}
+.tabs a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:12px 12px 0 0;color:#cfd6f5;text-decoration:none;font-weight:700;white-space:nowrap}
+.tabs a[aria-selected=true]{background:var(--card);color:var(--ink)}
+.tabs a:not([aria-selected=true]):hover{background:#1a2550;color:#fff}
+section[hidden]{display:none}
+</style>
+<header>
+<div class="w">
+ <h1>AGREE II: avaliação de diretrizes</h1>
+ <p>Registre as notas dos avaliadores, compare as diretrizes por domínio e exporte as tabelas para Word.</p>
+ <nav class="tabs scroll" role="tablist" aria-label="Seções">
+  <a href="#avaliar" role="tab" id="t-avaliar">Avaliar</a><a href="#comparar" role="tab" id="t-comparar">Comparar e exportar</a>
+ </nav>
+</div>
+</header>
+
+<style>
+#avaliar,#comparar{background:var(--card);border-top:0;min-height:70vh}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:18px 0}
+.bar label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.bar select,.bar input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px}
+.bar input#gname{width:min(420px,80vw)}
+.note{font-size:14px;color:var(--mute)}
+.grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+table.sc{border-collapse:collapse;width:100%;background:var(--bg);border-radius:12px;overflow:hidden}
+.sc th,.sc td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle;font-size:14px}
+.sc th{font-weight:700;background:var(--bg)}
+.sc tr.dh td{font:700 14px "Red Hat Display";padding-top:14px;border-left:6px solid var(--c)}
+.sc td.n{font-weight:700;width:2.4em}
+.sc select{min-height:40px;min-width:3.4em;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 4px;text-align:center}
+.sc select.e{border-color:var(--acc);border-style:dashed}
+.res{position:sticky;top:16px;display:grid;gap:12px}
+.rc{background:var(--bg);border-radius:12px;padding:14px 16px}
+.rr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;margin-bottom:10px}
+.rr .t{font-size:14px;font-weight:500}
+.rr .v{font:800 20px "Red Hat Display"}
+.rr .tr{grid-column:1/-1;height:10px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+.rr .tr i{position:absolute;inset:0 auto 0 0;border-radius:5px}
+.rr .tr u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.rr .s{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.gl{display:grid;gap:8px}
+.gl div{display:grid;grid-template-columns:4.5em minmax(0,1fr) minmax(0,1.6fr);gap:8px;align-items:center;font-size:14px}
+.gl select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 6px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<section id="avaliar"><div class="w">
+ <h2>Avaliar uma diretriz</h2>
+ <p>Escolha a diretriz e o número de avaliadores e registre as notas de cada um. Os escores por domínio são recalculados a cada nota. Os dados ficam salvos só neste navegador.</p>
+ <div class="bar">
+  <label>Diretriz<select id="gsel"></select></label>
+  <label>Nome / referência<input id="gname" type="text" autocomplete="off"></label>
+  <label>Avaliadores<select id="nrat"></select></label>
+  <button id="gadd">+ Nova diretriz</button>
+  <button id="gdel">Remover</button>
+ </div>
+ <p class="note" id="samplenote">Os dados iniciais são um exemplo fictício. Use “Começar do zero” na aba Comparar e exportar para apagar tudo.</p>
+ <div class="grid">
+  <div class="scroll"><table class="sc" id="sc"></table></div>
+  <div class="res">
+   <div class="rc"><h3>Escores por domínio</h3><div id="dres"></div><div class="note">A linha vertical marca o seu ponto de corte (<span id="thv"></span>%). Domínios com notas faltando são calculados só com as notas preenchidas.</div></div>
+   <div class="rc"><h3>Avaliação global</h3><div class="gl" id="gl"></div></div>
+  </div>
+ </div>
+</div></section>
+
+<style>
+.cmp{border-collapse:collapse;width:100%}
+.cmp th,.cmp td{padding:10px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+.cmp th{font-size:13px;color:var(--mute);font-weight:700}
+.cmp td.p{font-weight:700;font-variant-numeric:tabular-nums}
+.cmp td.hi{color:light-dark(#0f6a3c,#7fe0a8)}
+.cmp td.lo{color:light-dark(#b3261e,#ff8a7a)}
+.exp{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+#msg{font-size:14px;color:var(--mute)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);max-width:420px}
+dialog::backdrop{background:#0b143399}
+</style>
+<section id="comparar"><div class="w">
+ <h2>Comparar diretrizes e exportar para Word</h2>
+ <div class="bar">
+  <label>Ponto de corte de qualidade (%)<input id="th" type="number" min="0" max="100" step="5" style="width:7em"></label>
+  <label>Domínio(s) que definem “alta qualidade”<select id="thd"><option value="3">Somente Rigor (D3)</option><option value="all">Todos os domínios</option><option value="none">Não classificar</option></select></label>
+ </div>
+ <div class="scroll"><table class="cmp stack" id="cmp"></table></div>
+ <div class="exp">
+  <button class="pri" id="bdocx">Exportar para Word (.docx)</button>
+  <button id="bcopy">Copiar tabela</button>
+  <button id="breset">Começar do zero</button>
+  <span id="msg" role="status"></span>
+ </div>
+ <p class="note">O arquivo Word traz a tabela comparativa, as notas por item e avaliador de cada diretriz, os escores padronizados e a avaliação global, pronto para o apêndice de uma revisão. “Copiar tabela” copia a tabela comparativa, que pode ser colada no Word ou no Excel.</p>
+</div></section>
+
+<dialog id="dlg"><p id="dlgt"></p><div class="acts"><button class="pri" id="dok">Confirmar</button><button id="dno">Cancelar</button></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script>
+{
+const D=[
+ {n:'Escopo e finalidade',c:'#3b4fd8',dk:1,it:[
+  'O objetivo geral da diretriz está descrito de forma específica.',
+  'As questões de saúde cobertas pela diretriz estão descritas de forma específica.',
+  'A população (pacientes, público) a quem a diretriz se aplica está descrita de forma específica.'],
+  x:'Trata do objetivo da diretriz, das questões de saúde que ela cobre e da população-alvo.'},
+ {n:'Envolvimento das partes interessadas',c:'#4fc1c6',it:[
+  'O grupo que elaborou a diretriz inclui pessoas de todos os grupos profissionais relevantes.',
+  'As visões e preferências da população-alvo (pacientes, público) foram buscadas.',
+  'Os usuários-alvo da diretriz estão claramente definidos.'],
+  x:'Verifica se a diretriz foi feita pelas pessoas certas e se representa a visão de quem vai usá-la.'},
+ {n:'Rigor do desenvolvimento',c:'#e8452c',dk:1,it:[
+  'Foram usados métodos sistemáticos para buscar as evidências.',
+  'Os critérios de seleção das evidências estão claramente descritos.',
+  'Os pontos fortes e as limitações do conjunto de evidências estão claramente descritos.',
+  'Os métodos para formular as recomendações estão claramente descritos.',
+  'Benefícios, efeitos adversos e riscos foram considerados ao formular as recomendações.',
+  'Há ligação explícita entre cada recomendação e as evidências que a sustentam.',
+  'A diretriz foi revisada externamente por especialistas antes da publicação.',
+  'Há um procedimento descrito para atualizar a diretriz.'],
+  x:'Avalia como as evidências foram buscadas, selecionadas e sintetizadas e como viraram recomendações.'},
+ {n:'Clareza da apresentação',c:'#f7e463',it:[
+  'As recomendações são específicas e sem ambiguidade.',
+  'As diferentes opções de manejo da condição ou questão de saúde estão claramente apresentadas.',
+  'As recomendações-chave são fáceis de identificar.'],
+  x:'Olha a linguagem, a estrutura e o formato das recomendações.'},
+ {n:'Aplicabilidade',c:'#f29a3a',it:[
+  'A diretriz descreve facilitadores e barreiras para sua aplicação.',
+  'A diretriz oferece orientações ou ferramentas para pôr as recomendações em prática.',
+  'As possíveis implicações de recursos da aplicação das recomendações foram consideradas.',
+  'A diretriz apresenta critérios de monitoramento ou auditoria.'],
+  x:'Avalia barreiras, facilitadores, estratégias de implementação e custos.'},
+ {n:'Independência editorial',c:'#9b7cf0',it:[
+  'As visões do órgão financiador não influenciaram o conteúdo da diretriz.',
+  'Os conflitos de interesse dos membros do grupo foram registrados e tratados.'],
+  x:'Avalia se as recomendações ficaram livres de vieses por conflitos de interesse.'}
+];
+let k=0;D.forEach(d=>{d.idx=d.it.map(()=>k++)});
+const NI=23,REC=['','Sim','Sim, com modificações','Não'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* state */
+const KEY='sintevid-agree2-v1';
+const rnd=(s)=>()=>(s=(s*9301+49297)%233280)/233280;
+function sample(name,seed,bias){const r=rnd(seed);const g={name,nr:4,s:[],gq:[],gr:[]};
+ for(let a=0;a<4;a++){g.s.push(Array.from({length:NI},(_,i)=>{let b=bias[D.findIndex(d=>d.idx.includes(i))];return Math.max(1,Math.min(7,Math.round(b+(r()*2-1)*1.2)))}));g.gq.push(Math.round(bias[2]));g.gr.push(bias[2]>=5?1:bias[2]>=4?2:3)}
+ return g}
+function fresh(){return{v:1,sample:true,cur:0,th:60,thd:'3',g:[sample('Diretriz A (exemplo), 2023',7,[6.2,5,5.6,6,3.6,5.4]),sample('Diretriz B (exemplo), 2021',3,[5,3,3.2,5.2,2.4,3])]}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!Array.isArray(S.g)||!S.g.length)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const G=()=>S.g[S.cur];
+function norm(g){while(g.s.length<g.nr){g.s.push(Array(NI).fill(null));g.gq.push(null);g.gr.push(0)}}
+
+/* scoring */
+function dom(g,d){let sum=0,n=0,miss=0;for(let a=0;a<g.nr;a++)for(const i of d.idx){const v=g.s[a][i];if(v){sum+=v;n++}else miss++}
+ if(!n)return{p:null,miss,sum:0,min:0,max:0};const min=n,max=7*n;return{p:(sum-min)/(max-min)*100,miss,sum,min,max}}
+const fmt=p=>p==null?'—':p.toFixed(1).replace('.',',')+'%';
+function gqMean(g){const v=g.gq.slice(0,g.nr).filter(Boolean);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function recTxt(g){const c=[0,0,0,0];g.gr.slice(0,g.nr).forEach(x=>c[x||0]++);return[1,2,3].filter(i=>c[i]).map(i=>`${REC[i]} (${c[i]})`).join('; ')||'—'}
+function cls(g){if(S.thd==='none')return'';const ps=D.map(d=>dom(g,d).p);const t=+S.th;
+ const ok=S.thd==='3'?ps[2]!=null&&ps[2]>=t:ps.every(p=>p!=null&&p>=t);return ok?'Alta qualidade':'Abaixo do corte'}
+
+/* render */
+function rSel(){$('gsel').innerHTML=S.g.map((g,i)=>`<option value="${i}"${i===S.cur?' selected':''}>${esc(g.name||'Sem nome')}</option>`).join('');
+ $('gname').value=G().name;$('nrat').innerHTML=[1,2,3,4,5,6].map(n=>`<option${n===G().nr?' selected':''}>${n}</option>`).join('');
+ $('samplenote').hidden=!S.sample}
+function rTable(){const g=G();norm(g);const opts=v=>'<option value=""></option>'+[1,2,3,4,5,6,7].map(n=>`<option${n===v?' selected':''}>${n}</option>`).join('');
+ let h=`<thead><tr><th>#</th><th>Item</th>${Array.from({length:g.nr},(_,a)=>`<th>Av. ${a+1}</th>`).join('')}</tr></thead><tbody>`;
+ D.forEach((d,di)=>{h+=`<tr class="dh"><td colspan="${2+g.nr}" style="--c:${d.c}">D${di+1}. ${esc(d.n)}</td></tr>`;
+  d.idx.forEach((i,j)=>{h+=`<tr><td class="n">${i+1}</td><td>${esc(d.it[j])}</td>${Array.from({length:g.nr},(_,a)=>{const v=g.s[a][i];return`<td><select data-a="${a}" data-i="${i}" class="${v?'':'e'}" aria-label="Item ${i+1}, avaliador ${a+1}">${opts(v)}</select></td>`}).join('')}</tr>`})});
+ $('sc').innerHTML=h+'</tbody>'}
+function rRes(){const g=G();$('thv').textContent=S.th;
+ $('dres').innerHTML=D.map((d,i)=>{const r=dom(g,d);return`<div class="rr"><span class="t">D${i+1}. ${esc(d.n)}</span><span class="v">${fmt(r.p)}</span><span class="tr"><i style="width:${r.p||0}%;background:${d.c}"></i><u style="left:${S.th}%"></u></span><span class="s">${r.p==null?'Sem notas':`(${r.sum} − ${r.min}) ÷ (${r.max} − ${r.min})`}${r.miss?` · ${r.miss} nota(s) faltando`:''}</span></div>`}).join('');
+ $('gl').innerHTML=Array.from({length:g.nr},(_,a)=>`<div><b>Av. ${a+1}</b><select data-gq="${a}" aria-label="Qualidade geral, avaliador ${a+1}"><option value="">Qualidade</option>${[1,2,3,4,5,6,7].map(n=>`<option${n===g.gq[a]?' selected':''}>${n}</option>`).join('')}</select><select data-gr="${a}" aria-label="Recomendaria o uso, avaliador ${a+1}">${REC.map((t,n)=>`<option value="${n}"${n===(g.gr[a]||0)?' selected':''}>${n?t:'Recomendaria?'}</option>`).join('')}</select></div>`).join('')}
+function rCmp(){$('th').value=S.th;$('thd').value=S.thd;
+ const head=['Diretriz',...D.map((d,i)=>`D${i+1}`),'Qualidade geral','Recomendação',...(S.thd==='none'?[]:['Classificação'])];
+ $('cmp').innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${S.g.map(g=>{norm(g);const ps=D.map(d=>dom(g,d).p);const q=gqMean(g);
+  return`<tr><td><b>${esc(g.name||'Sem nome')}</b></td>${ps.map(p=>`<td class="p ${p==null?'':p>=S.th?'hi':'lo'}">${fmt(p)}</td>`).join('')}<td>${q==null?'—':q.toFixed(1).replace('.',',')}</td><td>${esc(recTxt(g))}</td>${S.thd==='none'?'':`<td>${cls(g)}</td>`}</tr>`}).join('')}</tbody>`;
+ $('cmp').querySelectorAll('td').forEach(c=>delete c.dataset.l)}
+function all(){rSel();rTable();rRes();rCmp();save()}
+all();
+
+/* tabs */
+function tab(){const h=location.hash==='#comparar'?'comparar':'avaliar';
+ for(const n of['avaliar','comparar']){$(n).hidden=n!==h;$('t-'+n).setAttribute('aria-selected',n===h)}
+ if(h==='comparar')rCmp()}
+addEventListener('hashchange',tab);tab();
+
+/* events */
+const touch=()=>{S.sample=false;$('samplenote').hidden=true};
+$('sc').addEventListener('change',e=>{const t=e.target;if(!t.dataset.a)return;const v=+t.value||null;G().s[+t.dataset.a][+t.dataset.i]=v;t.className=v?'':'e';touch();rRes();rCmp();save()});
+$('gl').addEventListener('change',e=>{const t=e.target,g=G();if(t.dataset.gq)g.gq[+t.dataset.gq]=+t.value||null;if(t.dataset.gr)g.gr[+t.dataset.gr]=+t.value;touch();rCmp();save()});
+$('gsel').addEventListener('change',e=>{S.cur=+e.target.value;all()});
+$('gname').addEventListener('input',e=>{G().name=e.target.value;$('gsel').options[S.cur].textContent=e.target.value||'Sem nome';rCmp();save()});
+$('nrat').addEventListener('change',e=>{G().nr=+e.target.value;norm(G());all()});
+$('gadd').addEventListener('click',()=>{S.g.push({name:`Diretriz ${S.g.length+1}`,nr:G().nr,s:[],gq:[],gr:[]});S.cur=S.g.length-1;norm(G());touch();all();$('gname').focus();$('gname').select()});
+function ask(t,fn){const d=$('dlg');$('dlgt').textContent=t;d.showModal();$('dok').onclick=()=>{d.close();fn()};$('dno').onclick=()=>d.close()}
+$('gdel').addEventListener('click',()=>ask(`Remover “${G().name||'Sem nome'}” e todas as notas dela?`,()=>{S.g.splice(S.cur,1);if(!S.g.length)S.g.push({name:'Diretriz 1',nr:4,s:[],gq:[],gr:[]});S.cur=Math.max(0,S.cur-1);norm(G());all()}));
+$('breset').addEventListener('click',()=>ask('Apagar todas as diretrizes e notas e começar com uma avaliação vazia?',()=>{S={v:1,sample:false,cur:0,th:S.th,thd:S.thd,g:[{name:'Diretriz 1',nr:4,s:[],gq:[],gr:[]}]};norm(G());all()}));
+$('th').addEventListener('input',e=>{const v=Math.max(0,Math.min(100,+e.target.value||0));S.th=v;rRes();rCmp();$('th').value=e.target.value;save()});
+$('thd').addEventListener('change',e=>{S.thd=e.target.value;rCmp();save()});
+
+/* copy */
+function tsv(){const rows=[...$('cmp').rows].map(r=>[...r.cells].map(c=>c.textContent).join('\t'));return rows.join('\n')}
+$('bcopy').addEventListener('click',async()=>{const html=`<table border="1">${$('cmp').innerHTML}</table>`;
+ try{if(window.ClipboardItem&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv()],{type:'text/plain'})})])}else await navigator.clipboard.writeText(tsv());$('msg').textContent='Tabela copiada. Cole no Word ou no Excel.'}
+ catch(e){try{await navigator.clipboard.writeText(tsv());$('msg').textContent='Tabela copiada como texto separado por tabulações.'}catch(e2){$('msg').textContent='O navegador bloqueou a cópia. Selecione a tabela e copie manualmente.'}}});
+
+/* docx */
+function buildDoc(){const X=window.docx;const{Document,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,HeadingLevel,AlignmentType,ShadingType,BorderStyle,PageOrientation}=X;
+ const F='Calibri';const P=(t,o={})=>new Paragraph({spacing:{after:120},...o,children:[new TextRun({text:String(t),font:F,size:o.size||22,bold:o.bold,italics:o.it})]});
+ const cell=(t,o={})=>new TableCell({shading:o.fill?{type:ShadingType.CLEAR,color:'auto',fill:o.fill}:undefined,margins:{top:60,bottom:60,left:90,right:90},columnSpan:o.span,
+  children:[new Paragraph({alignment:o.c?AlignmentType.CENTER:AlignmentType.LEFT,children:[new TextRun({text:String(t),font:F,size:o.size||18,bold:o.b,color:o.col})]})]});
+ const tbl=(rows,widths)=>new Table({width:{size:100,type:WidthType.PERCENTAGE},columnWidths:widths,rows});
+ const H=(t,l)=>new Paragraph({heading:l,spacing:{before:240,after:120},children:[new TextRun({text:t,font:F,bold:true,size:l===HeadingLevel.HEADING_1?32:26,color:'0B1433'})]});
+ const hd='D9DEF2',today=new Date();const ds=`${String(today.getDate()).padStart(2,'0')}/${String(today.getMonth()+1).padStart(2,'0')}/${today.getFullYear()}`;
+ const body=[H('Avaliação da qualidade metodológica de diretrizes — AGREE II',HeadingLevel.HEADING_1),
+  P(`Gerado em ${ds} na ferramenta AGREE II do SintEvid. Escores padronizados por domínio: (obtido − mínimo) ÷ (máximo − mínimo) × 100.`+(S.thd==='none'?'':` Critério de alta qualidade definido a priori: ${S.thd==='3'?'domínio 3 (Rigor do desenvolvimento)':'todos os domínios'} ≥ ${S.th}%.`),{size:20}),
+  H('Tabela 1. Escores padronizados por domínio do AGREE II',HeadingLevel.HEADING_2)];
+ const hc=['Diretriz',...D.map((d,i)=>`D${i+1}`),'Qual. geral','Recomendação',...(S.thd==='none'?[]:['Classificação'])];
+ const rows=[new TableRow({tableHeader:true,children:hc.map(h=>cell(h,{b:1,fill:hd,c:h!=='Diretriz'}))})];
+ S.g.forEach(g=>{norm(g);const q=gqMean(g);rows.push(new TableRow({children:[cell(g.name||'Sem nome',{b:1}),...D.map(d=>{const p=dom(g,d).p;return cell(fmt(p),{c:1})}),cell(q==null?'—':q.toFixed(1).replace('.',','),{c:1}),cell(recTxt(g)),...(S.thd==='none'?[]:[cell(cls(g))])]}))});
+ body.push(tbl(rows));
+ body.push(P(`D1: ${D[0].n}; D2: ${D[1].n}; D3: ${D[2].n}; D4: ${D[3].n}; D5: ${D[4].n}; D6: ${D[5].n}. Qualidade geral: média das notas dos avaliadores (1–7).`,{size:18,it:1}));
+ S.g.forEach((g,gi)=>{body.push(H(`Tabela ${gi+2}. ${g.name||'Sem nome'}: notas por item e avaliador`,HeadingLevel.HEADING_2));
+  const r=[new TableRow({tableHeader:true,children:[cell('Item',{b:1,fill:hd}),...Array.from({length:g.nr},(_,a)=>cell(`Av. ${a+1}`,{b:1,fill:hd,c:1})),cell('Soma',{b:1,fill:hd,c:1})]})];
+  D.forEach((d,di)=>{const res=dom(g,d);r.push(new TableRow({children:[cell(`D${di+1}. ${d.n} — escore padronizado: ${fmt(res.p)}`,{b:1,fill:'F1F3FA',span:g.nr+2})]}));
+   d.idx.forEach((i,j)=>{const v=Array.from({length:g.nr},(_,a)=>g.s[a][i]);r.push(new TableRow({children:[cell(`${i+1}. ${d.it[j]}`),...v.map(x=>cell(x??'—',{c:1})),cell(v.reduce((s,x)=>s+(x||0),0),{c:1,b:1})]}))})});
+  r.push(new TableRow({children:[cell('Avaliação global 1: qualidade geral (1–7)',{b:1}),...Array.from({length:g.nr},(_,a)=>cell(g.gq[a]??'—',{c:1})),cell('')]}));
+  r.push(new TableRow({children:[cell('Avaliação global 2: recomendaria o uso?',{b:1}),...Array.from({length:g.nr},(_,a)=>cell(REC[g.gr[a]||0]||'—',{c:1,size:16})),cell('')]}));
+  body.push(tbl(r));
+  const miss=D.reduce((s,d)=>s+dom(g,d).miss,0);if(miss)body.push(P(`Atenção: ${miss} nota(s) não preenchida(s); os escores foram calculados apenas com as notas disponíveis.`,{size:18,it:1}))});
+ body.push(P('Referência: Brouwers MC, Kho ME, Browman GP, et al. AGREE II: advancing guideline development, reporting and evaluation in health care. CMAJ. 2010;182(18):E839–E842.',{size:18}));
+ return new Document({creator:'SintEvid',title:'Avaliação AGREE II',sections:[{properties:{page:{margin:{top:1000,bottom:1000,left:1000,right:1000}}},children:body}]})}
+let dl;
+async function getDL(){if(dl!==undefined)return dl;if(!window.claude||!window.claude.use)return dl=null;
+ try{dl=await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(undefined),15000))])}catch(e){dl=null}return dl}
+if(window.claude&&window.claude.use)setTimeout(getDL,0);
+$('bdocx').addEventListener('click',async()=>{const m=$('msg');if(!window.docx){m.textContent='A biblioteca de exportação não carregou. Verifique a conexão e recarregue a página.';return}
+ m.textContent='Gerando o arquivo…';const name=`AGREE II - avaliacao de diretrizes.docx`;
+ try{const blob=await window.docx.Packer.toBlob(buildDoc());const d=await getDL();
+  if(d){try{await d.save({filename:name,data:blob});m.textContent='Arquivo Word salvo.'}catch(e){m.textContent=e&&e.code==='declined'?'Download cancelado.':e&&e.code==='rate_limited'?'Aguarde um instante e tente de novo.':'Não foi possível salvar o arquivo aqui. Use “Copiar tabela”.'}}
+  else if(d===undefined){m.textContent='O download ainda está sendo liberado. Tente de novo em alguns segundos.';dl=undefined}
+  else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);m.textContent='Arquivo Word gerado.'}}
+ catch(e){m.textContent='Erro ao gerar o arquivo: '+(e&&e.message||e)}});
+}
+</script>
+</body>
+</html>
