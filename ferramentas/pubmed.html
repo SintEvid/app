@@ -1,0 +1,1207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estratégia de busca PubMed</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plano: caderno de busca de bibliotecário. Neutros frios, acento verde-azulado,
+   e um único momento ousado: o painel escuro da estratégia, com operadores e campos coloridos. */
+:root{
+  --bg:#f1f4f6; --surface:#ffffff; --ink:#101d28; --muted:#566673; --line:#d3dbe1;
+  --accent:#0b6b5c; --accent-soft:#dff1ed; --accent-ink:#ffffff;
+  --warn-bg:#fff3d6; --warn-ink:#6b4300; --danger:#a3262a;
+  --code-bg:#0e1a23; --code-ink:#d9e6ee; --code-op:#ffb454; --code-tag:#4fd1b6; --code-hash:#8fa3b1; --code-line:#223441;
+  --display:"Newsreader",Georgia,serif; --body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c141a; --surface:#131f28; --ink:#e4edf2; --muted:#95a7b4; --line:#27373f;
+    --accent:#4fd1b6; --accent-soft:#12332e; --accent-ink:#06211c;
+    --warn-bg:#3a2d0c; --warn-ink:#ffd98a; --danger:#ff8a8d;
+    --code-bg:#070d11; --code-line:#1b2a33;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c141a; --surface:#131f28; --ink:#e4edf2; --muted:#95a7b4; --line:#27373f;
+  --accent:#4fd1b6; --accent-soft:#12332e; --accent-ink:#06211c;
+  --warn-bg:#3a2d0c; --warn-ink:#ffd98a; --danger:#ff8a8d;
+  --code-bg:#070d11; --code-line:#1b2a33;
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,input,select,textarea{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Medline via PubMed</p>
+    <h1>Estratégia de busca</h1>
+    <p class="lede">Escreva o acrônimo PICO ou PCC e veja a estratégia de busca com base nos termos MeSH e termos de entrada (entry terms), para PubMed, Cochrane Library, LILACS, Scopus, Web of Science, Embase ou CINAHL. No PICO com PubMed, você ainda pode marcar delineamentos de estudo para gerar filtros específicos.</p>
+  </div>
+</header>
+<style>
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.top{padding:36px 0 22px;border-bottom:1px solid var(--line);background:var(--surface)}
+.eyebrow{margin:0 0 6px;font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.top h1{font-size:clamp(30px,5vw,44px);line-height:1.08}
+.lede{max-width:62ch;margin:10px 0 0;color:var(--muted);font-size:16px}
+</style>
+
+<main class="wrap layout">
+  <div class="col-left">
+
+    <section class="panel" id="sec-question" aria-labelledby="h-q">
+      <h2 id="h-q"><span class="num">1</span> Pergunta</h2>
+      <fieldset class="dbsel" id="dbsel"><legend>Base de dados</legend><div id="dbopts"></div></fieldset>
+      <div class="tabs" role="tablist" aria-label="Estrutura da pergunta" id="tabs"></div>
+      <p class="fw-desc" id="fw-desc"></p>
+      <div id="fields" role="tabpanel"></div>
+      <p class="hint" id="ef-note"></p>
+      <p class="notice obs" id="fw-obs" hidden></p>
+      <p class="hint">Separe conceitos do mesmo item com ponto e vírgula: eles são unidos por OR. Use + para exigir dois conceitos juntos no mesmo item (AND), por exemplo osteomielite + crianças. Itens diferentes (P, I, C, O) são unidos por AND.</p>
+      <div class="row-btns">
+        <button type="button" class="btn ghost" id="btn-example">Carregar exemplo</button>
+        <button type="button" class="btn ghost" id="btn-clear">Limpar</button>
+      </div>
+    </section>
+
+    <section class="panel" id="sec-terms" aria-labelledby="h-t">
+      <h2 id="h-t"><span class="num">2</span> <span id="t-terms">Termos MeSH, entry terms e sinônimos</span></h2>
+      <div id="cards" class="cards" aria-live="polite"></div>
+      <details class="rules">
+        <summary>Regras aplicadas</summary>
+        <ul>
+          <li>No bloco 1, escolha entre MeSH (descritor), que entra como <code>"Termo"[Mesh]</code>, e conceito suplementar, que entra como <code>termo[nm]</code>.</li>
+          <li>O termo MeSH e cada entry term também entram em título e resumo, como <code>[tiab]</code>.</li>
+          <li>Scopus: sem MeSH, e a estratégia vem em uma linha única. O título e os entry terms entram como palavras livres em <code>TITLE-ABS-KEY</code>.</li>
+          <li>CINAHL: o termo é um CINAHL Heading, que entra como <code>MH "Termo+"</code>, junto com as palavras em <code>TI</code> e <code>AB</code>. A estratégia vem em linhas numeradas (<code>S1</code>, <code>S2</code>), sem linha única.</li>
+          <li>Web of Science: sem MeSH, em linhas numeradas combinadas com <code>#1 AND #2</code>. Os termos entram como palavras livres em <code>TS=</code> (tópico: título, resumo e palavras-chave).</li>
+          <li>Cochrane e LILACS: o mesmo conteúdo, escrito na sintaxe de cada base (veja a nota abaixo da estratégia).</li>
+          <li>Nomes compostos (com espaço, hífen ou outro símbolo) ficam entre aspas.</li>
+          <li>Entry term com vírgula não entra na estratégia. Se o próprio título MeSH tiver vírgula, ele entra só como <code>[Mesh]</code>.</li>
+          <li>No bloco 2, cole todos os entry terms do NCBI. Você pode desmarcar o termo MeSH e qualquer entry term que não queira.</li>
+          <li>Sinônimos e termos relacionados, que não vêm do MeSH, entram em título e resumo (<code>[tiab]</code>). Valem para conceitos com ou sem termo MeSH. Desmarque os que não quiser ou adicione os seus. Palavra única terminada em <code>*</code> fica sem aspas (truncamento).</li>
+        </ul>
+      </details>
+    </section>
+
+    <section class="panel" id="sec-lilacs" aria-label="Opção da base" hidden>
+      <h2 class="h-sm" id="opt-title">Opção da LILACS</h2>
+      <p id="tw-row" class="tw-row"></p>
+    </section>
+
+    <section class="panel" id="sec-filters" aria-labelledby="h-f">
+      <h2 id="h-f"><span class="num">3</span> <span id="f-title">Filtros de desenho de estudo (S)</span></h2>
+      <p class="hint" id="f-hint">Marque os que quiser. Os marcados são unidos por OR e combinados com o PICO por AND.</p>
+      <div id="filters" class="filters"></div>
+    </section>
+
+  </div>
+
+  <div class="col-right">
+    <section class="panel out" id="sec-output" aria-labelledby="h-o">
+      <h2 id="h-o"><span class="num" id="num-out">4</span> Estratégia</h2>
+      <p class="meta" id="meta"></p>
+      <ul id="warnings" class="warnings"></ul>
+      <div id="history" class="history"></div>
+      <div class="oneline">
+        <div class="oneline-head">
+          <h3 id="h-one">Linha única</h3>
+          <div class="row-btns tight">
+            <button type="button" class="btn" id="btn-copy-one">Copiar</button>
+            <button type="button" class="btn ghost" id="btn-copy-hist">Copiar histórico</button>
+            <a class="btn ghost" id="pm-link" target="_blank" rel="noopener" href="https://pubmed.ncbi.nlm.nih.gov/">Abrir no PubMed</a>
+          </div>
+        </div>
+        <pre class="code" id="oneline" tabindex="0"></pre>
+        <p class="hint" id="link-note"></p>
+        <p class="notice" id="db-note"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <p>Esta estratégia é um ponto de partida para a construção da sua busca: revise os termos, teste na base escolhida e ajuste conforme a sua pergunta.</p>
+</footer>
+
+<style>
+.layout{display:grid;gap:24px;padding-top:24px;padding-bottom:28px;grid-template-columns:minmax(0,1fr)}
+@media (min-width:980px){.layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}}
+.col-left,.col-right{display:flex;flex-direction:column;gap:20px;min-width:0}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px}
+.panel h2{font-size:22px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font:500 13px/1 var(--mono)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hint{color:var(--muted);font-size:13px;margin:8px 0 0}
+.hint[hidden]{display:none}
+.notice{margin:0 0 14px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 6px 6px 0;font-size:13.5px}
+.foot{padding-bottom:36px;color:var(--muted);font-size:13px}
+.foot p{margin:0}
+code{font:400 12.5px var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+
+/* pergunta */
+.tabs{display:flex;gap:2px;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.tab{border:0;border-bottom:2px solid transparent;margin-bottom:-1px;background:transparent;padding:8px 16px;font:600 14px var(--body);color:var(--muted);cursor:pointer}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.fw-desc{margin:0 0 14px;font-size:13px;color:var(--muted)}
+.notice.obs{margin:12px 0 0}
+.notice[hidden]{display:none}
+.field{margin-bottom:12px}
+.field label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.lab-row{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.lab-row label{margin-bottom:4px}
+.field label.use{font-weight:400;font-size:12.5px;color:var(--muted);display:inline-flex;gap:6px;align-items:center;margin-bottom:4px}
+.use input{accent-color:var(--accent)}
+.field input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.field.is-off input[type=text]{background:var(--bg);color:var(--muted)}
+.field.is-off > label,.field.is-off .lab-row > label:first-child{color:var(--muted)}
+.row-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.row-btns.tight{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:7px 13px;border-radius:7px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-weight:600;font-size:13.5px;cursor:pointer;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover{background:var(--accent-soft);filter:none}
+.btn[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+/* cartões de termos */
+.cards{display:flex;flex-direction:column;gap:12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--surface)}
+.card-head{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.badge{font:500 11.5px/1 var(--mono);padding:4px 6px;border-radius:4px;background:var(--ink);color:var(--surface)}
+.typed{color:var(--muted)}
+.arrow{color:var(--muted)}
+.heading{font-weight:600}
+.none-txt{font-style:italic;color:var(--warn-ink);background:var(--warn-bg);padding:1px 7px;border-radius:4px;font-size:13px}
+.pill{font:500 11px/1 var(--mono);padding:4px 7px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.pill.src-dict{border-color:var(--accent);color:var(--accent)}
+.card .note{margin:8px 0 0;font-size:12.5px;color:var(--warn-ink);background:var(--warn-bg);padding:6px 9px;border-radius:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--accent);background:var(--accent-soft);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer}
+.chip.is-off{background:transparent;border-color:var(--line);color:var(--muted);text-decoration:line-through}
+.chip.is-comma{background:transparent;border:1px dashed var(--line);color:var(--muted);text-decoration:line-through;cursor:not-allowed}
+.chip.is-head{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.chip.is-head.is-off{background:transparent;color:var(--muted);border-color:var(--line);font-weight:400}
+.chip-legend{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.card-actions{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:10px;font-size:13px}
+.suggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+.suggest .btn{padding:4px 10px}
+details.paste{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.paste summary,details.rules summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--accent)}
+.paste-body{display:grid;gap:8px;margin-top:10px}
+.paste-body label{font-size:12.5px;font-weight:600;display:block;margin-bottom:3px}
+.paste-body input,.paste-body select,.paste-body textarea{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.paste-body textarea{min-height:110px;font:12.5px/1.45 var(--mono);resize:vertical}
+.paste-err{color:var(--danger);font-size:12.5px;margin:0}
+.f-not{display:block;margin:4px 0 2px 28px;font-size:13px}
+.panel[hidden],.btn[hidden],pre[hidden],h3[hidden],div[hidden]{display:none}
+.dbsel{border:0;margin:0 0 14px;padding:0}
+.tw-row{margin:0;font-size:13.5px}
+.h-sm{font-size:15px;margin:0 0 8px}
+.tw-row .use{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.dbsel legend{font-size:13px;font-weight:600;padding:0;margin-bottom:6px}
+#dbopts{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#dbopts label{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);border-radius:99px;cursor:pointer;font-size:13.5px;background:var(--surface)}
+#dbopts label.is-on{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.block{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.block h4{margin:0 0 8px;font-size:13.5px;font-weight:600}
+.row2{display:flex;flex-wrap:wrap;gap:8px}
+.row2 input[type=text]{flex:2 1 220px;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.row2 select{flex:1 1 200px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink)}
+.block textarea{width:100%;min-height:96px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;resize:vertical}
+.card-actions .use{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.extras{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.extras-title{margin:0;font-weight:600;font-size:13.5px}
+.chip.x-rel{border-style:dashed}
+.chip-wrap{display:inline-flex;align-items:center;gap:2px}
+.chip-x{border:0;background:transparent;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
+.chip-x:hover{color:var(--danger)}
+.add-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.add-row input[type=text]{flex:1 1 200px;min-width:0;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+details.rules{margin-top:14px}
+details.rules ul{margin:8px 0 0;padding-left:18px;font-size:13px;color:var(--muted)}
+details.rules li{margin-bottom:4px}
+
+/* filtros */
+.f-group{margin:14px 0 0;font-size:14px;font-weight:600}
+.filters{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.filter{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.filter:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.filter label.f-main{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.filter input[type=checkbox]{margin-top:4px;accent-color:var(--accent)}
+.filter strong{font-weight:600;display:block}
+.filter small{color:var(--muted);font-size:12.5px;display:block}
+.filter details{margin-top:6px;margin-left:26px}
+.filter details summary{cursor:pointer;font-size:12.5px;color:var(--accent)}
+.filter pre.code{margin-top:8px;max-height:220px}
+
+/* saída */
+.meta{margin:-6px 0 12px;font:12.5px var(--mono);color:var(--muted)}
+.warnings{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-direction:column;gap:6px}
+.warnings li{background:var(--warn-bg);color:var(--warn-ink);padding:7px 10px;border-radius:6px;font-size:13px}
+.history{background:var(--code-bg);border-radius:10px;overflow:hidden}
+.hrow{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-bottom:1px solid var(--code-line);align-items:start}
+.hrow:last-child{border-bottom:0}
+.hnum{font:500 13px var(--mono);color:var(--code-hash);padding-top:2px}
+.hlab{grid-column:2/3;font:500 11.5px/1.2 var(--mono);color:var(--code-tag);letter-spacing:.03em;text-transform:uppercase;margin-bottom:4px}
+.hq{grid-column:2/3;font:12.5px/1.6 var(--mono);color:var(--code-ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.hq.clamp{max-height:5.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.hq.clamp.is-open{max-height:none;-webkit-mask-image:none;mask-image:none}
+.hbtns{grid-column:3/4;grid-row:1/3;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.mini{border:1px solid var(--code-line);background:transparent;color:var(--code-ink);border-radius:6px;padding:4px 9px;font:500 12px var(--body);cursor:pointer}
+.mini:hover{border-color:var(--code-tag);color:var(--code-tag)}
+.hrow.is-final .hnum,.hrow.is-final .hlab{color:var(--code-op)}
+@media (max-width:560px){.hrow{grid-template-columns:36px minmax(0,1fr)}.hbtns{grid-column:2/3;grid-row:auto;flex-direction:row}}
+.op{color:var(--code-op);font-weight:500}
+.tg{color:var(--code-tag)}
+.hs{color:var(--code-op)}
+.oneline{margin-top:20px}
+.oneline-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.oneline-head h3{font-size:18px}
+pre.code{margin:0;background:var(--code-bg);color:var(--code-ink);border-radius:10px;padding:14px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto}
+pre.code .op{color:var(--code-op)}
+.empty{padding:18px 14px;color:var(--code-hash);font-size:13.5px}
+</style>
+
+<script>
+/*LOGIC_START*/
+const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/['’`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+
+/* Termos conferidos no MeSH (NCBI/NLM). Aliases em português servem só para localizar o termo. */
+const DICT = [
+  { heading:'Crohn Disease', type:'descriptor', uid:'D003424',
+    entry:["Crohn's Disease","Crohns Disease","Crohn's Enteritis","Inflammatory Bowel Disease 1","Regional Enteritis","Ileocolitis","Ileitis, Terminal","Terminal Ileitis","Ileitis, Regional","Regional Ileitides","Regional Ileitis","Enteritis, Granulomatous","Granulomatous Enteritis","Enteritis, Regional","Colitis, Granulomatous","Granulomatous Colitis"],
+    alias:['doença de crohn','doenca de crohn','crohn','crohn disease','pacientes com doença de crohn'] },
+  { heading:'upadacitinib', type:'supplementary', uid:null,
+    entry:['ABT-494','Rinvoq','(3S,4R)-3-ethyl-4-(3H-imidazo(1,2-a)pyrrolo(2,3-e)pyrazin-8-yl)-N-(2,2,2-trifluoroethyl)-1-pyrrolidinecarboxamide'],
+    alias:['upadacitinibe'],
+    note:'Tipo e código não conferidos na página do MeSH no NCBI; os entry terms vêm dos sinônimos MeSH listados no PubChem. Cole a página do NCBI para substituir.' },
+  { heading:'Ustekinumab', type:'descriptor', uid:'D000069549',
+    entry:['CNTO 1275','CNTO-1275','Stelara'], alias:['ustequinumabe'] },
+  { heading:'vedolizumab', type:'supplementary', uid:'C543529',
+    entry:['Entyvio','MLN-0002','MLN-02','MLN0002','MLN02'], alias:['vedolizumabe'] },
+  { heading:'Pharmacists', type:'descriptor', uid:'D010595',
+    entry:['Clinical Pharmacists','Community Pharmacists','Retail Pharmacists'],
+    alias:['farmacêuticos','farmaceuticos','farmacêutico','farmaceutico','pharmacist'],
+    note:'Entry terms conforme o MeSH Browser (NLM). A página do NCBI pode listar variantes a mais (por exemplo, no singular); cole a página do NCBI para completar.' },
+  { heading:'Quality Indicators, Health Care', type:'descriptor', uid:'D019984',
+    entry:['Quality Indicators, Healthcare','Healthcare Quality Indicator','Healthcare Quality Indicators','Indicator, Healthcare Quality','Indicators, Healthcare Quality','Quality Indicator, Healthcare','Global Trigger Tool, Healthcare','Healthcare Global Trigger Tool','Health Metrics','Health Metric','Metrics, Health'],
+    alias:['indicadores de desempenho','indicador de desempenho','indicadores de qualidade','performance indicators','quality indicators'],
+    note:'Aproximação: "performance indicators" não é entry term deste descritor. É o descritor mais próximo de "indicadores de desempenho"; confira o escopo antes de usar.' },
+  { heading:'Pharmaceutical Services', type:'descriptor', uid:'D010593',
+    entry:['Services, Pharmaceutical','Pharmaceutical Service','Service, Pharmaceutical','Pharmacy Services','Pharmacy Service','Service, Pharmacy','Services, Pharmacy','Pharmaceutic Services','Pharmaceutic Service','Service, Pharmaceutic','Services, Pharmaceutic','Pharmaceutical Care','Care, Pharmaceutical'],
+    alias:['serviços farmacêuticos','servicos farmaceuticos','serviço farmacêutico','servico farmaceutico','pharmaceutical services'] }
+];
+
+
+/* Sinônimos e termos relacionados sugeridos (NÃO vêm do MeSH). kind 's' = sinônimo (entra marcado);
+   kind 'r' = relacionado/mais amplo (vem desmarcado). Chave: título MeSH normalizado. */
+const RELATED = {
+  'upadacitinib': [ {t:'Janus kinase inhibitor*', k:'r'}, {t:'JAK inhibitor*', k:'r'} ],
+  'pharmacists': [ {t:'pharmacist*', k:'s'}, {t:'pharmacy practitioner*', k:'r'} ],
+  'quality indicators health care': [ {t:'performance indicator*', k:'s'}, {t:'performance measure*', k:'s'}, {t:'quality measure*', k:'r'}, {t:'key performance indicator*', k:'r'} ],
+  'pharmaceutical services': [ {t:'pharmacy practice', k:'r'}, {t:'clinical pharmacy service*', k:'s'}, {t:'medication therapy management', k:'r'}, {t:'pharmacist-led', k:'r'} ]
+};
+
+/* Filtros do Embase (sintaxe do Embase.com): só ECR e revisões sistemáticas e metanálises. */
+const FILTERS_EMB = [
+ { id:'ecr', label:'Ensaios clínicos randomizados (ECR)', desc:'Termos Emtree e palavras livres de ensaio, com exclusão de estudos só em animais.',
+   text:`('randomized controlled trial'/exp OR 'controlled clinical trial'/de OR random*:ti,ab,tt OR 'randomization'/de OR 'intermethod comparison'/de OR placebo:ti,ab,tt OR compare:ti,tt OR compared:ti,tt OR comparison:ti,tt OR ((evaluated:ab OR evaluate:ab OR evaluating:ab OR assessed:ab OR assess:ab) AND (compare:ab OR compared:ab OR comparing:ab OR comparison:ab)) OR ((open NEXT/1 label):ti,ab,tt) OR (((double OR single OR doubly OR singly) NEXT/1 (blind OR blinded OR blindly)):ti,ab,tt) OR 'double blind procedure'/de OR ((parallel NEXT/1 group*):ti,ab,tt) OR crossover:ti,ab,tt OR 'cross over':ti,ab,tt OR (((assign* OR match OR matched OR allocation) NEAR/6 (alternate OR group OR groups OR intervention OR interventions OR patient OR patients OR subject OR subjects OR participant OR participants)):ti,ab,tt) OR assigned:ti,ab,tt OR allocated:ti,ab,tt OR ((controlled NEAR/8 (study OR design OR trial)):ti,ab,tt) OR volunteer:ti,ab,tt OR volunteers:ti,ab,tt OR 'human experiment'/de OR trial:ti,tt) NOT (((random* NEXT/1 sampl* NEAR/8 ('cross section*' OR questionnaire* OR survey OR surveys OR database OR databases)):ti,ab,tt) NOT ('comparative study'/de OR 'controlled study'/de OR 'randomised controlled':ti,ab,tt OR 'randomized controlled':ti,ab,tt OR 'randomly assigned':ti,ab,tt) OR ('cross-sectional study'/de NOT ('randomized controlled trial'/exp OR 'controlled clinical trial'/de OR 'controlled study'/de OR 'randomised controlled':ti,ab,tt OR 'randomized controlled':ti,ab,tt OR 'control group':ti,ab,tt OR 'control groups':ti,ab,tt)) OR ('case control*':ti,ab,tt AND random*:ti,ab,tt NOT ('randomised controlled':ti,ab,tt OR 'randomized controlled':ti,ab,tt)) OR (nonrandom*:ti,ab,tt NOT random*:ti,ab,tt) OR ((rat:ti,tt OR rats:ti,tt OR mouse:ti,tt OR mice:ti,tt OR swine:ti,tt OR porcine:ti,tt OR murine:ti,tt OR sheep:ti,tt OR lambs:ti,tt OR pigs:ti,tt OR piglets:ti,tt OR rabbit:ti,tt OR rabbits:ti,tt OR cat:ti,tt OR cats:ti,tt OR dog:ti,tt OR dogs:ti,tt OR cattle:ti,tt OR bovine:ti,tt OR monkey:ti,tt OR monkeys:ti,tt OR trout:ti,tt OR marmoset*:ti,tt) AND 'animal experiment'/de) OR ('animal experiment'/de NOT ('human experiment'/de OR 'human'/de)))` },
+ { id:'rs', label:'Revisões sistemáticas e metanálises', desc:'Emtree e palavras livres de revisão sistemática, metanálise e comparação indireta.',
+   text:`'systematic review'/de OR 'systematic review (topic)'/de OR (('comprehensive':ti,ab,kw OR 'mapping':ti,ab,kw OR 'methodology':ti,ab,kw OR 'scoping':ti,ab,kw OR 'systematic':ti,ab,kw) AND ('search':ti,ab,kw OR 'searched':ti,ab,kw OR 'searches':ti,ab,kw OR 'studies':ti,ab,kw) AND ('cinahl':ti,ab,kw OR 'cochrane':ti,ab,kw OR 'embase':ti,ab,kw OR 'psycinfo':ti,ab,kw OR 'pubmed':ti,ab,kw OR 'medline':ti,ab,kw OR 'scopus':ti,ab,kw OR 'web of science':ti,ab,kw OR 'bibliographic review':ti,ab,kw OR 'bibliographic reviews':ti,ab,kw OR 'literature review':ti,ab,kw OR 'literature reviews':ti,ab,kw OR 'literature search':ti,ab,kw OR 'literature searches':ti,ab,kw OR 'qualitative review':ti,ab,kw OR 'qualitative reviews':ti,ab,kw OR 'quantitative review':ti,ab,kw OR 'quantitative reviews':ti,ab,kw)) OR 'comprehensive review':ti,ab,kw OR 'comprehensive reviews':ti,ab,kw OR 'comprehensive search':ti,ab,kw OR 'comprehensive searches':ti,ab,kw OR 'critical review':ti,ab,kw OR 'critical reviews':ti,ab,kw OR (('electronic database':ti,ab,kw OR 'electronic databases':ti,ab,kw OR (databases NEAR/3 searched)) AND (eligibility:ti,ab,kw OR excluded:ti,ab,kw OR exclusion:ti,ab,kw OR included:ti,ab,kw OR inclusion:ti,ab,kw)) OR 'evidence assessment':ti,ab,kw OR 'evidence review':ti,ab,kw OR 'exploratory review':ti,ab,kw OR 'framework synthesis':ti,ab,kw OR 'mapping review':ti,ab,kw OR 'meta-review':ti,ab,kw OR 'meta-synthesis':ti,ab,kw OR 'methodology review':ti,ab,kw OR 'mixed methods review':ti,ab,kw OR 'mixed methods synthesis':ti,ab,kw OR (overview NEAR/4 reviews) OR 'prisma':ab OR ('preferred':ti,ab,kw AND reporting:ti,ab,kw) OR 'prognostic review':ti,ab,kw OR 'psychometric review':ti,ab,kw OR 'rapid evidence assessment':ti,ab,kw OR 'rapid literature review':ti,ab,kw OR 'rapid literature search':ti,ab,kw OR 'rapid realist':ti,ab,kw OR 'rapid review':ti,ab,kw OR 'rapid reviews':ti,ab,kw OR 'realist review':ti,ab,kw OR 'review of reviews':ti,ab,kw OR 'scoping review':ti,ab,kw OR 'scoping reviews':ti,ab,kw OR 'scoping study':ti,ab,kw OR 'systematic evidence map':ti,ab,kw OR 'systematic evidence mapping':ti,ab,kw OR 'systematic literature':ti,ab,kw OR 'systematic medline':ti,ab,kw OR 'systematic pubmed':ti,ab,kw OR 'systematic review':ti,ab,kw OR 'systematic reviews':ti,ab,kw OR 'systematic search':ti,ab,kw OR 'systematic searches':ti,ab,kw OR 'systematical literature review':ti,ab,kw OR 'systematical review':ti,ab,kw OR 'systematical reviews':ti,ab,kw OR 'systematically identified':ti,ab,kw OR 'systematically review':ti,ab,kw OR 'systematically reviewed':ti,ab,kw OR 'umbrella review':ti,ab,kw OR 'umbrella reviews':ti,ab,kw OR '13616137':is OR 'cochrane database of systematic reviews'/jt OR 'meta analysis'/de OR 'network meta-analysis'/de OR 'meta analysis (topic)'/de OR 'meta analyses':ti,ab,kw OR 'meta analysis':ti,ab,kw OR 'meta analytic':ti,ab,kw OR 'meta analytical':ti,ab,kw OR 'meta analytics':ti,ab,kw OR 'meta analyze':ti,ab,kw OR 'meta analyzed':ti,ab,kw OR 'meta regression':ti,ab,kw OR 'metaanalyses':ti,ab,kw OR 'metaanalysis':ti,ab,kw OR 'metaanalytic':ti,ab,kw OR 'metaanalyze':ti,ab,kw OR 'metaanalyzed':ti,ab,kw OR 'metaregression':ti,ab,kw OR 'network meta analyses':ti,ab,kw OR 'network meta analysis':ti,ab,kw OR 'indirect treatment comparison':ti,ab,kw OR 'indirect':ti,ab,kw OR 'indirectly':ti,ab,kw OR 'mixed':ti,ab,kw` },
+ { id:'obs', label:'Estudos observacionais', desc:'Estudos clínicos, coorte, caso-controle, transversais e de seguimento, em título e resumo.',
+   text:`'clinical study'/exp OR 'cohort analysis'/exp OR 'case control':ab,ti OR 'case-control':ab,ti OR ((case:ab,ti OR cases:ab,ti) AND (control:ab,ti OR controls:ab,ti)) OR 'cohort study':ab,ti OR 'cohort analysis':ab,ti OR 'follow up study':ab,ti OR 'follow-up study':ab,ti OR 'observational study':ab,ti OR longitudinal:ab,ti OR retrospective:ab,ti OR 'cross sectional':ab,ti OR questionnaire:ab,ti OR questionnaires:ab,ti OR survey:ab,ti OR 'epidemiological study':ab,ti` }
+];
+/* Fonte (Embase): aplicada por último, com AND, depois da junção do PICO com os filtros de desenho de estudo. */
+const SOURCE_EMB = { id:'srcEmb', label:'Apenas Embase', desc:'Exclui registros que também estão no MEDLINE.', text:`[embase]/lim NOT ([embase]/lim AND [medline]/lim)` };
+/* Tipos de publicação (Embase): excluídos com NOT no final, depois de tudo. */
+const PUBTYPE_EMB = { id:'pubEmb', label:'Apenas artigos originais', desc:'Exclui resumo de congresso, preprint, carta ao editor, editorial, livro e capítulo de livro, entre outros.',
+  text:`('abstract report'/it OR 'book'/it OR 'chapter'/it OR 'conference abstract'/it OR 'conference paper'/it OR 'conference review'/it OR 'data papers'/it OR 'editorial'/it OR 'erratum'/it OR 'letter'/it OR 'note'/it OR 'preprint'/it OR 'report'/it OR 'short survey'/it OR 'tombstone'/it)` };
+/* Tipos de publicação (Scopus): excluídos com AND NOT no final. */
+const PUBTYPE_SCO = { id:'pubSco', label:'Apenas artigos originais', desc:'Exclui resumo de congresso, preprint, carta ao editor, editorial, livro e capítulo de livro, entre outros.',
+  text:`DOCTYPE("ab" OR "bk" OR "ch" OR "bz" OR "cp" OR "cr" OR "dp" OR "ed" OR "er" OR "le" OR "mm" OR "no" OR "pr" OR "tb" OR "re" OR "sh") OR SRCTYPE("b" OR "k" OR "p" OR "m" OR "n" OR "w" OR "l")` };
+/* Filtros da Web of Science (etiqueta TS=): só ECR. */
+const FILTERS_WOS = [
+ { id:'ecr', label:'Ensaios clínicos randomizados (ECR)', desc:'Palavras livres de ensaio em TS=, com exclusão de estudos só em animais (NOT TS=).',
+   text:`TS=(randomised OR randomized OR randomisation OR randomization OR placebo* OR (random* AND (allocat* OR assign*) ) OR (blind* AND (single OR double OR treble OR triple) )) NOT TS=(animal or animals or pisces or fish or fishes or catfish or catfishes or sheatfish or silurus or arius or heteropneustes or clarias or gariepinus or fathead minnow or fathead minnows or pimephales or promelas or cichlidae or trout or trouts or char or chars or salvelinus or salmo or oncorhynchus or guppy or guppies or millionfish or poecilia or goldfish or goldfishes or carassius or auratus or mullet or mullets or mugil or curema or shark or sharks or cod or cods or gadus or morhua or carp or carps or cyprinus or carpio or killifish or eel or eels or anguilla or zander or sander or lucioperca or stizostedion or turbot or turbots or psetta or flatfish or flatfishes or plaice or pleuronectes or platessa or tilapia or tilapias or oreochromis or sarotherodon or common sole or dover sole or solea or zebrafish or zebrafishes or danio or rerio or seabass or dicentrarchus or labrax or morone or lamprey or lampreys or petromyzon or pumpkinseed or pumpkinseeds or lepomis or gibbosus or herring or clupea or harengus or amphibia or amphibian or amphibians or anura or salientia or frog or frogs or rana or toad or toads or bufo or xenopus or laevis or bombina or epidalea or calamita or salamander or salamanders or newt or newts or triturus or reptilia or reptile or reptiles or bearded dragon or pogona or vitticeps or iguana or iguanas or lizard or lizards or anguis fragilis or turtle or turtles or snakes or snake or aves or bird or birds or quail or quails or coturnix or bobwhite or colinus or virginianus or poultry or poultries or fowl or fowls or chicken or chickens or gallus or zebra finch or taeniopygia or guttata or canary or canaries or serinus or canaria or parakeet or parakeets or grasskeet or parrot or parrots or psittacine or psittacines or shelduck or tadorna or goose or geese or branta or leucopsis or woodlark or lullula or flycatcher or ficedula or hypoleuca or dove or doves or geopelia or cuneata or duck or ducks or greylag or graylag or anser or harrier or circus pygargus or red knot or great knot or calidris or canutus or godwit or limosa or lapponica or meleagris or gallopavo or jackdaw or corvus or monedula or ruff or philomachus or pugnax or lapwing or peewit or plover or vanellus or swan or cygnus or columbianus or bewickii or gull or chroicocephalus or ridibundus or albifrons or great tit or parus or aythya or fuligula or streptopelia or risoria or spoonbill or platalea or leucorodia or blackbird or turdus or merula or blue tit or cyanistes or pigeon or pigeons or columba or pintail or anas or starling or sturnus or owl or athene noctua or pochard or ferina or cockatiel or nymphicus or hollandicus or skylark or alauda or tern or sterna or teal or crecca or oystercatcher or haematopus or ostralegus or shrew or shrews or sorex or araneus or crocidura or russula or european mole or talpa or chiroptera or bat or bats or eptesicus or serotinus or myotis or dasycneme or daubentonii or pipistrelle or pipistrellus or cat or cats or felis or catus or feline or dog or dogs or canis or canine or canines or otter or otters or lutra or badger or badgers or meles or fitchew or fitch or foumart or foulmart or ferrets or ferret or polecat or polecats or mustela or putorius or weasel or weasels or fox or foxes or vulpes or common seal or phoca or vitulina or grey seal or halichoerus or horse or horses or equus or equine or equidae or donkey or donkeys or mule or mules or pig or pigs or swine or swines or hog or hogs or boar or boars or porcine or piglet or piglets or sus or scrofa or llama or llamas or lama or glama or deer or deers or cervus or elaphus or cow or cows or bos taurus or bos indicus or bovine or bull or bulls or cattle or bison or bisons or sheep or sheeps or ovis aries or ovine or lamb or lambs or mouflon or mouflons or goat or goats or capra or caprine or chamois or rupicapra or leporidae or lagomorpha or lagomorph or rabbit or rabbits or oryctolagus or cuniculus or laprine or hares or lepus or rodentia or rodent or rodents or murinae or mouse or mice or mus or musculus or murine or woodmouse or apodemus or rat or rats or rattus or norvegicus or guinea pig or guinea pigs or cavia or porcellus or hamster or hamsters or mesocricetus or cricetulus or cricetus or gerbil or gerbils or jird or jirds or meriones or unguiculatus or jerboa or jerboas or jaculus or chinchilla or chinchillas or beaver or beavers or castor fiber or castor canadensis or sciuridae or squirrel or squirrels or sciurus or chipmunk or chipmunks or marmot or marmots or marmota or suslik or susliks or spermophilus or cynomys or cottonrat or cottonrats or sigmodon or vole or voles or microtus or myodes or glareolus or primate or primates or prosimian or prosimians or lemur or lemurs or lemuridae or loris or bush baby or bush babies or bushbaby or bushbabies or galago or galagos or anthropoidea or anthropoids or simian or simians or monkey or monkeys or marmoset or marmosets or callithrix or cebuella or tamarin or tamarins or saguinus or leontopithecus or squirrel monkey or squirrel monkeys or saimiri or night monkey or night monkeys or owl monkey or owl monkeys or douroucoulis or aotus or spider monkey or spider monkeys or ateles or baboon or baboons or papio or rhesus monkey or macaque or macaca or mulatta or cynomolgus or fascicularis or green monkey or green monkeys or chlorocebus or vervet or vervets or pygerythrus or hominoidea or ape or apes or hylobatidae or gibbon or gibbons or siamang or siamangs or nomascus or symphalangus or hominidae or orangutan or orangutans or pongo or chimpanzee or chimpanzees or pan troglodytes or bonobo or bonobos or pan paniscus or gorilla or gorillas or troglodytes)` }
+];
+/* Filtros do CINAHL (sintaxe EBSCO): revisões sistemáticas e metanálises, estudos qualitativos e observacionais. */
+const FILTERS_CIN = [
+ { id:'rs', label:'Revisões sistemáticas e metanálises', desc:'CINAHL Headings, tipos de publicação e palavras livres de revisão sistemática, metanálise e comparação indireta.',
+   text:`(MH "meta analysis" OR MH "systematic review" OR MH "Technology, Medical/EV" OR PT "systematic review" OR PT "meta analysis" OR (((TI systematic* OR AB systematic*) N3 ((TI review* OR AB review*) OR (TI overview* OR AB overview*))) OR ((TI methodologic* OR AB methodologic*) N3 ((TI review* OR AB review*) OR (TI overview* OR AB overview*)))) OR (((TI quantitative OR AB quantitative) N3 ((TI review* OR AB review*) OR (TI overview* OR AB overview*) OR (TI synthes* OR AB synthes*))) OR ((TI research OR AB research) N3 ((TI integrati* OR AB integrati*) OR (TI overview* OR AB overview*)))) OR (((TI integrative OR AB integrative) N3 ((TI review* OR AB review*) OR (TI overview* OR AB overview*))) OR ((TI collaborative OR AB collaborative) N3 ((TI review* OR AB review*) OR (TI overview* OR AB overview*))) OR ((TI pool* OR AB pool*) N3 (TI analy* OR AB analy*))) OR ((TI "data synthes*" OR AB "data synthes*") OR (TI "data extraction*" OR AB "data extraction*") OR (TI "data abstraction*" OR AB "data abstraction*")) OR ((TI handsearch* OR AB handsearch*) OR (TI "hand search*" OR AB "hand search*")) OR ((TI "mantel haenszel" OR AB "mantel haenszel") OR (TI peto OR AB peto) OR (TI "der simonian" OR AB "der simonian") OR (TI dersimonian OR AB dersimonian) OR (TI "fixed effect*" OR AB "fixed effect*") OR (TI "latin square*" OR AB "latin square*")) OR ((TI "met analy*" OR AB "met analy*") OR (TI metanaly* OR AB metanaly*) OR (TI "technology assessment*" OR AB "technology assessment*") OR (((TI indirect OR AB indirect) OR (TI "indirect treatment" OR AB "indirect treatment") OR (TI mixed-treatment OR AB mixed-treatment) OR (TI bayesian OR AB bayesian)) N3 (TI comparison* OR AB comparison*)) OR ((TI multi* OR AB multi*) N3 (TI treatment OR AB treatment) N3 (TI comparison* OR AB comparison*)) OR ((TI mixed OR AB mixed) N3 (TI treatment OR AB treatment) N3 ((TI meta-analy* OR AB meta-analy*) OR (TI metaanaly* OR AB metaanaly*))) OR (TI "umbrella review*" OR AB "umbrella review*") OR ((TI multi* OR AB multi*) N2 (TI paramet* OR AB paramet*) N2 (TI evidence OR AB evidence) N2 (TI synthesis OR AB synthesis)) OR ((TI multiparamet* OR AB multiparamet*) N2 (TI evidence OR AB evidence) N2 (TI synthesis OR AB synthesis)) OR ((TI multi-paramet* OR AB multi-paramet*) N2 (TI evidence OR AB evidence) N2 (TI synthesis OR AB synthesis))))` },
+ { id:'qual', label:'Estudos qualitativos', desc:'Entrevistas, grupos focais, fenomenologia, teoria fundamentada e termos afins.',
+   text:`MH Qualitative Studies OR MH Grounded theory OR MH Narratives OR MH Interviews+ OR MH Audiorecording OR MH Focus Groups OR MH Research, Nursing OR MH Discourse Analysis OR MH Content Analysis OR MH Ethnographic Research OR MH Ethnonursing Research OR MH Constant Comparative Method OR MH Qualitative Validity+ OR MH Purposive Sample OR MH Observational Methods+ OR MH Field Studies OR MH Theoretical Sample OR MH Phenomenology OR MH Phenomenological Research OR MH Life Experiences+ OR MH Cluster Sample+ OR TI qualitative OR AB qualitative OR TI interview* OR AB interview* OR TI (theme* or thematic) OR AB (theme* or thematic) OR TI ("ethnological research") OR AB ("ethnological research") OR TI ethnonursing OR AB ethnonursing OR TI ethnograph* OR AB ethnograph* OR TI phenomenol* OR AB phenomenol* OR TI "focus group*" OR AB "focus group*" OR TI (grounded N1 (theor* OR analys?s OR research OR studies OR study)) OR AB (grounded N1 (theor* OR analys?s OR research OR studies OR study)) OR TI ("life stor*") OR AB ("life stor*") OR TI (emic OR etic OR hermeneutic* OR heuristic* OR semiotic) OR AB (emic OR etic OR hermeneutic* OR heuristic* OR semiotic) OR TI (data N1 saturat*) OR AB (data N1 saturat*) OR TI ("participant observ*") OR AB ("participant observ*") OR TI ("social construct*" OR postmodern* OR "post-structural*" OR poststructural* OR "post-modern*" OR feminis*) OR AB ("social construct*" OR postmodern* OR "post-structural*" OR poststructural* OR "post-modern*" OR feminis*) OR TI ("action research" OR "cooperative inquir*" OR "co-operative inquir*") OR AB ("action research" OR "cooperative inquir*" OR "co-operative inquir*") OR TI (humanistic OR existential OR experiential OR paradigm*) OR AB (humanistic OR existential OR experiential OR paradigm*) OR TI (field N1 (research OR study OR studies)) OR AB (field N1 (research OR study OR studies)) OR TI "human science" OR AB "human science" OR TI "biographical method" OR AB "biographical method" OR TI ("theoretical sampl*") OR AB ("theoretical sampl*") OR TI ("purpos* N4 sampl*") OR AB ("purpos* N4 sampl*") OR TI ("open-ended" OR narrative* OR textual OR texts OR "semi-structured") OR AB ("open-ended" OR narrative* OR textual OR texts OR "semi-structured") OR TI ("life world" OR "life-world" OR "conversation analys?s" OR "personal experience*" OR "theoretical saturation") OR AB ("life world" OR "life-world" OR "conversation analys?s" OR "personal experience*" OR "theoretical saturation") OR TI ((life OR lived) N1 experience*) OR AB ((life OR lived) N1 experience*) OR TI ("cluster sampl*") OR AB ("cluster sampl*") OR TI ("observational method*") OR AB ("observational method*") OR TI ("content analysis") OR AB ("content analysis") OR TI ((discurs* OR discourse*) N3 analys?s) OR AB ((discurs* OR discourse*) N3 analys?s) OR TI (constant N1 (comparison OR comparative)) OR AB (constant N1 (comparison OR comparative)) OR TI ("narrative analys?s") OR AB ("narrative analys?s") OR TI (heidegger* OR colaizzi* OR spiegelberg* OR merleau* OR husserl* OR foucault* OR ricoeur OR glaser*) OR AB (heidegger* OR colaizzi* OR spiegelberg* OR merleau* OR husserl* OR foucault* OR ricoeur OR glaser*) OR TI (van N1 manen*) OR AB (van N1 manen*) OR TI (van N1 kaam*) OR AB (van N1 kaam*) OR TI (Corbin* N2 strauss*) OR AB (Corbin* N2 strauss*)` },
+ { id:'obs', label:'Estudos observacionais', desc:'Coorte, caso-controle, transversais, de seguimento, descritivos e relatos de caso, em título e resumo.',
+   text:`(MH "Nonexperimental Studies+") OR (MH "Correlational Studies") OR (MH "Control Group") OR (MH "Matched-Pair Analysis") OR ((TI observational OR AB observational) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR (TI cohort* OR AB cohort*) OR ((TI prospective OR AB prospective) N7 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR (((TI "follow up" OR AB "follow up") OR (TI followup OR AB followup)) N7 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR (((TI longitudinal OR AB longitudinal) OR (TI longterm OR AB longterm) OR ((TI long OR AB long) W1 (TI term OR AB term))) N7 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses) OR (TI data OR AB data))) OR ((TI retrospective OR AB retrospective) N7 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses) OR (TI data OR AB data) OR (TI review OR AB review))) OR (((TI case OR AB case) W1 (TI control OR AB control)) OR ((TI case OR AB case) W1 (TI comparison OR AB comparison)) OR ((TI case OR AB case) W1 (TI controlled OR AB controlled))) OR ((TI case-referent OR AB case-referent) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR ((TI population OR AB population) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR ((TI descriptive OR AB descriptive) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR (((TI multidimensional OR AB multidimensional) OR ((TI multi OR AB multi) W1 (TI dimensional OR AB dimensional))) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR ((TI cross OR AB cross) W1 (TI sectional OR AB sectional) N7 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI research OR AB research) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses) OR (TI survey OR AB survey) OR (TI findings OR AB findings))) OR (((TI natural OR AB natural) W1 (TI experiment OR AB experiment)) OR ((TI natural OR AB natural) W1 (TI experiments OR AB experiments))) OR ((TI quasi OR AB quasi) W1 ((TI experiment OR AB experiment) OR (TI experiments OR AB experiments) OR (TI experimental OR AB experimental))) OR (((TI "non experiment" OR AB "non experiment") OR (TI nonexperiment OR AB nonexperiment) OR (TI "non experimental" OR AB "non experimental") OR (TI nonexperimental OR AB nonexperimental)) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI design OR AB design) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR ((TI prevalence OR AB prevalence) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI analysis OR AB analysis) OR (TI analyses OR AB analyses))) OR (TI "case series" OR AB "case series") OR ((TI case OR AB case) N3 ((TI report OR AB report) OR (TI reports OR AB reports) OR (TI study OR AB study) OR (TI studies OR AB studies) OR (TI histories OR AB histories))) OR MH ("case studies")` },
+ { id:'guid', label:'Diretrizes e protocolos', desc:'Diretrizes, padrões, consensos, vias clínicas, protocolos e algoritmos.',
+   text:`PT (practice guidelines or standards or protocol or critical path or care plan) or TI (guideline* or standards or consensus* or recommendat*) or AU (guideline* or standards or consensus* or recommendat*) or CA (guideline* or standards or consensus* or recommendat*) or TI ("practice parameter*" or "position statement*" or "policy statement*" or CPG or CPGs or "best practice*") or TI (care N2 path or care N2 paths or care N2 pathway or care N2 pathways or care N2 map or care N2 maps or care N2 plan or care N2 plans or care N2 standard*) or TI (critical N2 path or critical N2 paths or critical N2 pathway or critical N2 pathways or critical N2 protocol* or clinical N2 path or clinical N2 paths or clinical N2 pathway or clinical N2 pathways or clinical N2 protocol* or practice N2 path or practice N2 paths or practice N2 pathway or practice N2 pathways or practice N2 protocol*) or TI (algorithm* AND (pharmacotherap* or chemotherap* or chemotreatment* or therap* or treatment* or intervention*)) or (PT algorithm AND TI (pharmacotherap* or chemotherap* or chemotreatment* or therap* or treatment* or intervention*)) or TI (algorithm* AND (screening or examination or test or tested or testing or assessment* or diagnosis or diagnoses or diagnosed or diagnosing)) or (PT algorithm AND TI (screening or examination or test or tested or testing or assessment* or diagnosis or diagnoses or diagnosed or diagnosing))` },
+ { id:'econ', label:'Avaliações econômicas', desc:'Custos, custo-efetividade, orçamento e modelos econômicos e de decisão.',
+   text:`MH "Economics" OR MH "Costs and Cost Analysis+" OR MH "Economic Aspects of Illness" OR MH "Resource Allocation+" OR MH "Economic Value of Life" OR MH "Economics, Pharmaceutical" OR MH "Economics, Dental" OR MH "Fees and Charges+" OR MH "Budgets" OR MH "Decision Trees" OR TI budget* OR TI ( economic* OR cost OR costs OR costly OR costing OR price OR prices OR pricing OR pharmacoeconomic* OR "pharmaco-economic*" OR expenditure OR expenditures OR expense OR expenses OR financial OR finance OR finances OR financed ) OR TI ( cost* N2 (effective* OR utilit* OR benefit* OR minimi* OR analy* OR outcome OR outcomes) ) OR TI ( value N2 (money OR monetary) ) OR TI ( markov OR monte carlo ) OR TI ( decision* N2 (tree* OR analy* OR model*) ) OR AB budget* OR AB ( economic* OR cost OR costs OR costly OR costing OR price OR prices OR pricing OR pharmacoeconomic* OR "pharmaco-economic*" OR expenditure OR expenditures OR expense OR expenses OR financial OR finance OR finances OR financed ) OR AB ( cost* N2 (effective* OR utilit* OR benefit* OR minimi* OR analy* OR outcome OR outcomes) ) OR AB ( value N2 (money OR monetary) ) OR AB ( markov OR monte carlo ) OR AB ( decision* N2 (tree* OR analy* OR model*) )` },
+ { id:'ct', label:'Ensaios clínicos', desc:'Estudos experimentais, randomizados ou não, cegamento, cruzados, multicêntricos e pragmáticos.',
+   text:`((MH "Experimental Studies+") OR (MH "Multicenter Studies") OR (MH "Random Sample+") OR (MH "Placebos") OR (MH "Control (Research)+") OR (MH "Crossover Design") OR ((TI random* OR AB random*) OR (TI sham OR AB sham) OR (TI placebo* OR AB placebo*)) OR (((TI singl* OR AB singl*) OR (TI doubl* OR AB doubl*)) W1 ((TI blind* OR AB blind*) OR (TI dumm* OR AB dumm*) OR (TI mask* OR AB mask*))) OR (((TI tripl* OR AB tripl*) OR (TI trebl* OR AB trebl*)) W1 ((TI blind* OR AB blind*) OR (TI dumm* OR AB dumm*) OR (TI mask* OR AB mask*))) OR ((TI control* OR AB control*) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*) OR (TI group* OR AB group*))) OR ((TI clinical OR AB clinical) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR ((TI Nonrandom* OR AB Nonrandom*) OR (TI "non random*" OR AB "non random*") OR (TI "non-random*" OR AB "non-random*") OR (TI "quasi-random*" OR AB "quasi-random*") OR (TI quasirandom* OR AB quasirandom*)) OR ((TI phase OR AB phase) N6 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR (((TI crossover OR AB crossover) OR (TI "cross-over" OR AB "cross-over")) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR (((TI multicent* OR AB multicent*) OR (TI "multi-cent*" OR AB "multi-cent*")) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR (TI allocated OR AB allocated) OR (((TI "open label" OR AB "open label") OR (TI "openlabel" OR AB "openlabel")) N5 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR (((TI equivalence OR AB equivalence) OR (TI superiority OR AB superiority) OR (TI "non-inferiority" OR AB "non-inferiority") OR (TI noninferiority OR AB noninferiority)) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR ((TI "pragmatic study" OR AB "pragmatic study") OR (TI "pragmatic studies" OR AB "pragmatic studies")) OR (((TI pragmatic OR AB pragmatic) OR (TI practical OR AB practical)) N3 (TI trial* OR AB trial*)) OR (((TI quasiexperimental OR AB quasiexperimental) OR (TI "quasi-experimental" OR AB "quasi-experimental")) N3 ((TI study OR AB study) OR (TI studies OR AB studies) OR (TI trial* OR AB trial*))) OR (TI trial))` }
+];
+const filtersFor = db => db === 'cinahl' ? FILTERS_CIN : db === 'embase' ? FILTERS_EMB : (db === 'wos' ? FILTERS_WOS : (db === 'scopus' ? [] : FILTERS));
+
+const FILTERS = [
+ { id:'ecr', label:'Ensaios clínicos randomizados (ECR)', desc:'Tipos de publicação, MeSH e termos livres de ensaio, com exclusão de estudos só em animais.',
+   text:`"Randomized Controlled Trial"[pt] OR "Controlled Clinical Trial"[pt] OR "Pragmatic Clinical Trial"[pt] OR "Equivalence Trial"[pt] OR "Clinical Trial, Phase III"[pt] OR "Randomized Controlled Trials as Topic"[mh] OR "Controlled Clinical Trials as Topic"[mh] OR "Random Allocation"[mh] OR "Double-Blind Method"[mh] OR "Single-Blind Method"[mh] OR Placebos[Mesh:NoExp] OR "Control Groups"[mh] OR (random*[tiab] OR sham[tiab] OR placebo*[tiab]) OR ((singl*[tiab] OR doubl*[tiab]) AND (blind*[tiab] OR dumm*[tiab] OR mask*[tiab])) OR ((tripl*[tiab] OR trebl*[tiab]) AND (blind*[tiab] OR dumm*[tiab] OR mask*[tiab])) OR (control*[tiab] AND (study[tiab] OR studies[tiab] OR trial*[tiab] OR group*[tiab])) OR (Nonrandom*[tiab] OR "non random*"[tiab] OR "non-random*"[tiab] OR "quasi-random*"[tiab] OR quasirandom*[tiab]) OR allocated[tiab] OR (("open label"[tiab] OR "openlabel"[tiab]) AND (study[tiab] OR studies[tiab] OR trial*[tiab])) OR ((equivalence[tiab] OR superiority[tiab] OR "non-inferiority"[tiab] OR noninferiority[tiab]) AND (study[tiab] OR studies[tiab] OR trial*[tiab])) OR ("pragmatic study"[tiab] OR "pragmatic studies"[tiab]) OR ((pragmatic[tiab] OR practical[tiab]) AND trial*[tiab]) OR ((quasiexperimental[tiab] OR "quasi-experimental"[tiab]) AND (study[tiab] OR studies[tiab] OR trial*[tiab])) OR (phase[ti] AND (III[ti] OR 3[ti]) AND (study[ti] OR studies[ti] OR trial*[ti])) OR (phase[ot] AND (III[ot]) AND (study[ot] OR studies[ot] OR trial*[ot])) NOT ("animals"[MeSH Terms] NOT "humans"[MeSH Terms])` },
+ { id:'rs', label:'Revisões sistemáticas e metanálises', desc:'Filtro sensível: tipos de publicação, MeSH, termos de título/resumo e marcadores de síntese.',
+   text:`"systematic"[filter] OR "meta-analysis"[pt] OR "meta-analysis as topic"[mh] OR "meta analy*"[tw] OR metanaly*[tw] OR metaanaly*[tw] OR "met analy*"[tw] OR "integrative research"[tiab] OR "integrative review*"[tiab] OR "integrative overview*"[tiab] OR "research integration*"[tiab] OR "research overview*"[tiab] OR "collaborative review*"[tiab] OR "collaborative overview*"[tiab] OR "systematic review"[pt] OR "systematic reviews as topic"[mh] OR "systematic review*"[tiab] OR "comparative efficacy"[tiab] OR "comparative effectiveness"[tiab] OR "outcomes research"[tiab] OR "indirect comparison*"[tiab] OR "Bayesian comparison"[tiab] OR (("indirect treatment"[tiab] OR "mixed-treatment"[tiab]) AND comparison*[tiab]) OR "systematic overview*"[tiab] OR "methodological overview*"[tiab] OR "methodologic overview*"[tiab] OR "methodological review*"[tiab] OR "methodologic review*"[tiab] OR "quantitative review*"[tiab] OR "quantitative overview*"[tiab] OR "quantitative synthes*"[tiab] OR "pooled analy*"[tiab] OR "meta-regression*"[tiab] OR metaregression*[tiab] OR "data synthes*"[tiab] OR "data extraction"[tiab] OR "data abstraction*"[tiab] OR "mantel haenszel"[tiab] OR peto[tiab] OR "der-simonian"[tiab] OR dersimonian[tiab] OR "fixed effect*"[tiab] OR "multiple treatment comparison"[tiab] OR "mixed treatment meta-analys*"[tiab] OR "umbrella review*"[tiab] OR (("multiple paramet*"[tiab]) AND ("evidence synthesis"[tiab])) OR (("multi-paramet*"[tiab]) AND ("evidence synthesis"[tiab])) OR ((multiparameter*[tiab]) AND ("evidence synthesis"[tiab]))` },
+ { id:'ind', label:'Comparações de tratamento indiretas', desc:'Metanálise em rede, comparação indireta e tratamento misto.',
+   text:`("network meta-analysis"[mh]) OR ("meta-analysis as topic"[mh] AND network[tiab]) OR ("indirect comparison"[tiab] OR "indirect treatment"[tiab] OR "mixed treatment"[tiab] OR Bayesian[tiab]) OR (network*[tiab] AND ("meta-analy*"[tiab] OR metaanaly*[tiab])) OR ((multi[tiab] OR multiple[tiab]) AND treatment[tiab] AND comparison*[tiab]) OR (mixed[tiab] AND treatment[tiab] AND ("meta-analy*"[tiab] OR metaanaly*[tiab])) OR ("umbrella review*"[tiab] OR nma[tiab]) OR ((Multi[tiab] OR multiple[tiab]) AND paramet*[tiab] AND evidence[tiab] AND synthesis[tiab]) OR (Multiparamet*[tiab] AND evidence[tiab] AND synthesis[tiab]) OR ("multi-paramet*"[tiab] AND evidence[tiab] AND synthesis[tiab]) OR (MPES[tiab])` },
+ { id:'qual', label:'Estudos qualitativos', desc:'Entrevistas, grupos focais, fenomenologia, teoria fundamentada e termos afins.',
+   text:`"Empirical Research"[mh] OR "Interview"[pt] OR "Interviews as Topic"[mh] OR "Personal Narrative"[pt] OR "Personal Narratives as Topic"[mh] OR "Focus Groups"[mh] OR "Narration"[mh] OR "Nursing Methodology Research"[mh] OR interview*[tiab] OR theme[tiab] OR thematic[tiab] OR "qualitative"[all fields] OR questionnaire*[all fields] OR "ethnological research"[all fields] OR ethnograph*[all fields] OR ethnonursing[all fields] OR phenomenol*[all fields] OR "grounded theor*"[all fields] OR "grounded stud*"[all fields] OR "grounded research"[all fields] OR "grounded analys*"[all fields] OR "life stor*"[all fields] OR "women's stor*"[all fields] OR emic[all fields] OR etic[all fields] OR hermeneutic*[all fields] OR heuristic*[all fields] OR "semiotic"[all fields] OR "data saturat*"[tiab] OR "participant observ*"[tiab] OR "social construct*"[tiab] OR postmodern*[tiab] OR "post-structural*"[tiab] OR "post structural*"[tiab] OR poststructural*[tiab] OR "post modern*"[tiab] OR "post-modern*"[tiab] OR feminis*[tiab] OR action research[tiab] OR "cooperative inquir*"[tiab] OR "co-operative inquir*"[tiab] OR humanistic[tiab] OR existential[tiab] OR experiential[tiab] OR paradigm*[tiab] OR "field stud*"[tiab] OR "field research"[tiab] OR "human science"[tiab] OR "biographical method*"[tiab] OR "theoretical sampl*"[all fields] OR "purposeful sampl*"[tiab] OR "purposive sampl*"[tiab] OR "focus group*"[all fields] OR account[tiab] OR accounts[tiab] OR unstructured[tiab] OR "open-ended"[tiab] OR texts[tiab] OR textual[tiab] OR narrative*[tiab] OR narration[tiab] OR "life world"[tiab] OR "life-world"[tiab] OR "conversation analys*"[tiab] OR "personal experience*"[tiab] OR "theoretical saturation"[tiab] OR "lived experience*"[tiab] OR "life experience*"[tiab] OR "cluster sampl*"[tiab] OR "observational method*"[tiab] OR "content analysis"[tiab] OR "constant comparative"[tiab] OR "constant comparison"[tiab] OR "discourse analys*"[tiab] OR "discursive analys*"[tiab] OR "narrative analys*"[tiab] OR Heidegger*[tiab] OR colaizzi*[tiab] OR spiegelberg*[tiab] OR "van manen*"[tiab] OR "van kaam*"[tiab] OR "merleau ponty*"[tiab] OR Husserl*[tiab] OR Foucault[tiab] OR ricoeur[tiab] OR glaser*[tiab] OR (corbin*[tiab] AND strauss*[tiab])` },
+ { id:'survey', label:'Surveys', desc:'Questionários, autorrelato e levantamentos.',
+   text:`"Surveys and Questionnaires"[mh] OR "Health Care Surveys"[mh] OR "Self report"[mh] OR survey*[tiab] OR "self report"[tiab] OR "self reporting"[tiab] OR selfreport*[tiab] OR "self reported"[tiab] OR questionnair*[tiab]` },
+ { id:'guid', label:'Diretrizes e protocolos', desc:'Diretrizes, consensos, declarações de posição, vias clínicas e algoritmos.',
+   text:`"Clinical protocols"[MESH] OR "Consensus"[MESH] OR "Consensus development conferences as topic"[MESH] OR "Critical pathways"[MESH] OR "Guidelines as topic" [Mesh:NoExp] OR "Practice guidelines as topic"[MESH] OR "Health planning guidelines"[MESH] OR "Clinical Decision Rules"[MESH] OR "guideline"[pt] OR "practice guideline"[pt] OR "consensus development conference"[pt] OR "consensus development conference, NIH"[pt] OR "position statement*"[tiab] OR "policy statement*"[tiab] OR "practice parameter*"[tiab] OR "best practice*"[tiab] OR standards[TI] OR guideline[TI] OR guidelines[TI] OR standards[ot] OR guideline[ot] OR guidelines[ot] OR guideline*[cn] OR standards[cn] OR consensus*[cn] OR recommendat*[cn] OR "practice guideline*"[tiab] OR "treatment guideline*"[tiab] OR CPG[tiab] OR CPGs[tiab] OR "clinical guideline*"[tiab] OR "guideline recommendation*"[tiab] OR consensus*[tiab] OR ((critical[tiab] OR clinical[tiab] OR practice[tiab]) AND (path[tiab] OR paths[tiab] OR pathway[tiab] OR pathways[tiab] OR protocol*[tiab] OR bulletin[tiab] OR bulletins[tiab])) OR recommendat*[ti] OR recommendat*[ot] OR (care[tiab] AND (standard[tiab] OR path[tiab] OR paths[tiab] OR pathway[tiab] OR pathways[tiab] OR map[tiab] OR maps[tiab] OR plan[tiab] OR plans[tiab])) OR (algorithm*[tiab] AND (screening[tiab] OR examination[tiab] OR test[tiab] OR tested[tiab] OR testing[tiab] OR assessment*[tiab] OR diagnosis[tiab] OR diagnoses[tiab] OR diagnosed[tiab] OR diagnosing[tiab])) OR (algorithm*[tiab] AND (pharmacotherap*[tiab] OR chemotherap*[tiab] OR chemotreatment*[tiab] OR therap*[tiab] OR treatment*[tiab] OR intervention*[tiab]))` },
+ { id:'econ', label:'Análises econômicas', desc:'Custos, custo-efetividade, modelos econômicos e de decisão.',
+   text:`"Economics"[Mesh:NoExp] OR "Costs and Cost Analysis"[mh] OR "Economics, Nursing"[mh] OR "Economics, Medical"[mh] OR "Economics, Pharmaceutical"[mh] OR "Economics, Hospital"[mh] OR "Economics, Dental"[mh] OR "Fees and Charges"[mh] OR "Budgets"[mh] OR budget*[tiab] OR economic*[tiab] OR cost[tiab] OR costs[tiab] OR costly[tiab] OR costing[tiab] OR price[tiab] OR prices[tiab] OR pricing[tiab] OR pharmacoeconomic*[tiab] OR "pharmaco-economic*"[tiab] OR expenditure[tiab] OR expenditures[tiab] OR expense[tiab] OR expenses[tiab] OR financial[tiab] OR finance[tiab] OR finances[tiab] OR financed[tiab] OR "value for money"[tiab] OR "monetary value*"[tiab] OR "models, economic"[mh] OR "economic model*"[tiab] OR "markov chains"[mh] OR markov[tiab] OR "monte carlo method"[mh] OR "monte carlo"[tiab] OR "Decision Theory"[mh] OR "decision tree*"[tiab] OR "decision analy*"[tiab] OR "decision model*"[tiab]` }
+];
+
+/* Estruturas da pergunta. Cada letra tem "usar na estratégia": use[k] decide se o bloco entra. */
+const FRAMEWORKS = {
+  PICO: { title:'PICO', desc:'População, Intervenção, Comparação e Desfecho (Outcome)',
+    note:'Em estudos de efetividade, use P e I.',
+    fields:[
+      { k:'P', short:'P', label:'P · População', ph:'ex.: pacientes com doença de Crohn' },
+      { k:'I', short:'I', label:'I · Intervenção', ph:'ex.: upadacitinibe' },
+      { k:'C', short:'C', label:'C · Comparação', ph:'ex.: ustequinumabe; vedolizumabe' },
+      { k:'O', short:'O', label:'O · Desfecho', ph:'ex.: remissão clínica; qualidade de vida' } ] },
+  PCC: { title:'PCC', desc:'População/participantes, Conceito e Contexto',
+    obs:'Para algumas revisões de escopo, pode ser que um dos elementos do PCC não seja necessário, dependendo da questão e do objetivo.',
+    fields:[
+      { k:'P', short:'P', label:'P · População / participantes', ph:'ex.: farmacêuticos' },
+      { k:'Cn', short:'Conceito', label:'C · Conceito', ph:'ex.: indicadores de desempenho' },
+      { k:'Ctx', short:'Contexto', label:'C · Contexto', ph:'ex.: serviços farmacêuticos' } ] }
+};
+
+/* Exemplos. PICO: Crohn e upadacitinibe. PCC: farmacêuticos, indicadores de desempenho, serviços farmacêuticos. */
+const EXAMPLE = {
+  fw:'PICO',
+  frames:{
+    PICO:{ values:{ P:'doença de Crohn', I:'upadacitinibe', C:'ustequinumabe; vedolizumabe', O:'remissão clínica; qualidade de vida; eventos adversos' }, use:{ P:true, I:true, C:false, O:false } },
+    PCC:{ values:{ P:'farmacêuticos', Cn:'indicadores de desempenho', Ctx:'serviços farmacêuticos' }, use:{ P:true, Cn:true, Ctx:false } }
+  },
+  filters:{ ecr:true, rs:true }
+};
+
+/* Campo do acrônimo: ";" ou quebra de linha separa alternativas (OR); "+" liga conceitos dentro de uma alternativa (AND).
+   splitAlternatives devolve [[conceito, conceito], …]; splitConcepts devolve todos os conceitos, em lista simples (um cartão cada). */
+function splitAlternatives(s){ return String(s||'').split(/[;\n]+/).map(a => a.split(/\s*\+\s*/).map(x=>x.trim()).filter(Boolean)).filter(a => a.length); }
+function splitConcepts(s){ return [].concat(...splitAlternatives(s)); }
+
+/* Aspas em nomes compostos (qualquer símbolo além de letras e dígitos). */
+function q(t){ const c = String(t).replace(/"/g,'').trim(); return /[^\p{L}\p{N}]/u.test(c) ? '"'+c+'"' : c; }
+
+/* Termo extra: palavra única terminada em * fica sem aspas (truncamento). */
+function qx(t){ const c = String(t).replace(/"/g,'').trim(); return /^[\p{L}\p{N}]+\*$/u.test(c) ? c : q(c); }
+
+/* Chave do conceito para termos extras: título MeSH normalizado, ou 'raw:' + texto digitado. */
+const extraKey = (rec, key) => (rec && rec.heading) ? norm(rec.heading) : 'raw:'+key;
+const xKey = (tkey, t) => tkey + '|' + String(t).trim().toLowerCase();
+
+/* Termos extras de um conceito: semente do RELATED + os adicionados (digitados ou sugeridos pelo Claude).
+   Fora: repetições dos termos MeSH do conceito. Vírgula não entra. Marcados por padrão: sinônimos, termos digitados;
+   relacionados vêm desmarcados. st.xon guarda a escolha do usuário. */
+function extraTerms(tkey, st, rec){
+  const seen = new Set();
+  if (rec) { seen.add(String(rec.heading||'').trim().toLowerCase()); (rec.entry||[]).forEach(e => seen.add(String(e).trim().toLowerCase())); }
+  const out = [];
+  const add = (t, k, src) => {
+    t = String(t||'').replace(/"/g,'').trim(); if (!t) return;
+    const lc = t.toLowerCase(); if (seen.has(lc)) return; seen.add(lc);
+    const key = xKey(tkey, t);
+    let status;
+    if (t.includes(',')) status = 'comma';
+    else { const on = (st.xon && key in st.xon) ? !!st.xon[key] : (k!=='r'); status = on ? 'ok' : 'off'; }
+    out.push({ text:t, kind:k, src, key, status, removable: src!=='seed' });
+  };
+  (RELATED[tkey]||[]).forEach(x => add(x.t, x.k, 'seed'));
+  ((st.extra && st.extra[tkey])||[]).forEach(x => add(x.t, x.k, x.src||'user'));
+  return out;
+}
+
+function resolveConcept(text, custom){
+  const key = norm(text);
+  if (custom && custom[key]) return { status:'found', key, rec:custom[key] };
+  const hit = DICT.find(r => norm(r.heading)===key || r.entry.some(e=>norm(e)===key) || (r.alias||[]).some(a=>norm(a)===key));
+  if (hit) return { status:'found', key, rec:Object.assign({source:'dict'}, hit) };
+  const cands = key.length>=3 ? DICT.filter(r => norm(r.heading).includes(key) || r.entry.some(e=>norm(e).includes(key)) || (r.alias||[]).some(a=>norm(a).includes(key))) : [];
+  return { status: cands.length ? 'suggest' : 'none', key, cands };
+}
+
+/* Chave de um entry term desmarcado: título MeSH + texto exato em minúsculas. */
+const offKey = (rec, t) => norm(rec.heading) + '|' + String(t).trim().toLowerCase();
+
+/* Lista de termos de um conceito: título MeSH + entry terms (vírgula excluída).
+   Só descarta repetição idêntica (sem diferenciar maiúsculas): "Crohns" e "Crohn's" são entry terms distintos. */
+/* Texto dos entry terms (um por linha) → lista. */
+function entryList(text){ return String(text||'').split(/\r?\n/).map(l => l.replace(/^[•·●▪\-\*–—]\s*/,'').trim()).filter(Boolean); }
+
+/* Outros termos MeSH (ou Emtree, ou CINAHL Heading) do mesmo conceito: [{heading,type}], sem vazios. */
+function moreList(m){ return (Array.isArray(m && m.more) ? m.more : []).map(x => ({ heading:String(x && x.heading || '').trim(), type: (x && x.type)==='supplementary' ? 'supplementary' : 'descriptor' })).filter(x => x.heading); }
+
+/* Termo efetivo de um conceito: o que o usuário definiu (st.mesh) ou o do dicionário. */
+function effectiveRec(r, key, st){
+  const emb = st.db === 'embase' || st.db === 'cinahl';
+  const m = st.mesh && st.mesh[(st.db === 'embase' ? 'emt|' : (st.db === 'cinahl' ? 'cin|' : '')) + key];
+  if (m) return { heading:String(m.heading||'').trim(), type: m.type==='supplementary' ? 'supplementary' : 'descriptor', entry:entryList(m.entryText), more:moreList(m) };
+  if (r.status==='found' && !emb) return r.rec;
+  return null;
+}
+
+function termList(rec, off){
+  rec = Object.assign({}, rec, { heading:String(rec.heading||'').trim() });
+  const seen = new Set([rec.heading.toLowerCase()]);
+  const out = rec.heading ? [{ text:rec.heading, kind:'heading', comma: rec.heading.includes(','), status: (off && off[offKey(rec, rec.heading)]) ? 'off' : (rec.heading.includes(',') ? 'headcomma' : 'ok') }] : [];
+  for (const e of (rec.entry||[])) {
+    const t = String(e).trim(); if (!t) continue;
+    const lc = t.toLowerCase(); if (seen.has(lc)) continue; seen.add(lc);
+    if (t.includes(',')) out.push({ text:t, kind:'entry', status:'comma' });
+    else out.push({ text:t, kind:'entry', status: (off && off[offKey(rec, t)]) ? 'off' : 'ok' });
+  }
+  return out;
+}
+
+const DBS = {
+  pubmed:   { label:'PubMed (MEDLINE)', short:'PubMed' },
+  cochrane: { label:'Cochrane Library', short:'Cochrane' },
+  lilacs:   { label:'LILACS (BVS)', short:'LILACS' },
+  scopus:   { label:'Scopus', short:'Scopus' },
+  wos:      { label:'Web of Science', short:'Web of Science' },
+  embase:   { label:'Embase', short:'Embase' },
+  cinahl:   { label:'CINAHL (EBSCO)', short:'CINAHL' }
+};
+
+/* Embase: frases entre aspas simples (sem apóstrofo); palavra única terminada em * fica sem aspas. */
+function qe(t){ const c = String(t).replace(/["']/g,'').trim(); return /[^\p{L}\p{N}]/u.test(c) ? "'"+c+"'" : c; }
+function qxe(t){ const c = String(t).replace(/["']/g,'').trim(); return /^[\p{L}\p{N}]+\*$/u.test(c) ? c : qe(c); }
+
+/* Palavras (sem etiqueta de campo) → expressão da base. */
+function wordsQuery(words, db, useTw){
+  if (!words.length) return '';
+  const one = words.length === 1;
+  if (db==='cinahl') { const j = one ? words[0] : '('+words.join(' OR ')+')'; return '(TI '+j+' OR AB '+j+')'; }
+  if (db==='embase') return (one ? words[0] : '('+words.join(' OR ')+')')+':ti,ab,kw';
+  if (db==='wos') return 'TS='+(one ? words[0] : '('+words.join(' OR ')+')');
+  if (db==='scopus') return 'TITLE-ABS-KEY('+(one ? words[0] : words.join(' OR '))+')';
+  if (db==='cochrane') return (one ? words[0] : '('+words.join(' OR ')+')')+':ti,ab,kw';
+  if (db==='lilacs') return useTw === false ? (one ? words[0] : '('+words.join(' OR ')+')') : (one ? 'tw:'+words[0] : 'tw:('+words.join(' OR ')+')');
+  return one ? words[0]+'[tiab]' : '('+words.map(w => w+'[tiab]').join(' OR ')+')';
+}
+
+function conceptQuery(rec, off, extras, db, useTw, emExp){
+  db = db || 'pubmed';
+  if (rec.more && rec.more.length) {
+    /* vários termos MeSH no mesmo conceito: cada um entra com o seu título em palavra livre, unidos por OR. */
+    const all = [conceptQuery(Object.assign({}, rec, { more:null }), off, extras, db, useTw, emExp)]
+      .concat(rec.more.map(x => conceptQuery({ heading:x.heading, type:x.type, entry:[] }, off, [], db, useTw, emExp))).filter(Boolean);
+    return all.length > 1 ? '('+all.join(' OR ')+')' : (all[0] || '');
+  }
+  if (db === 'cinahl') {
+    /* CINAHL Headings: MH "Termo+" (explodido) ou MH "Termo"; palavras em título (TI) e resumo (AB). */
+    const words = [], tlC = termList(rec, off), hdC = tlC.find(t => t.kind==='heading');
+    for (const t of tlC) if (t.kind==='heading' ? t.status !== 'off' : t.status==='ok') words.push(q(t.text));
+    for (const t of (extras||[])) if (t.status==='ok') words.push(qx(t.text));
+    const segs = [];
+    if (hdC && hdC.status !== 'off') segs.push('MH "'+String(rec.heading).replace(/"/g,'').trim()+(emExp === false ? '' : '+')+'"');
+    if (words.length) { const j = words.length === 1 ? words[0] : '('+words.join(' OR ')+')'; segs.push('TI '+j+' OR AB '+j); }
+    return segs.length ? '('+segs.join(' OR ')+')' : '';
+  }
+  if (db === 'embase') {
+    /* Emtree: termo preferido com explosão (/exp) ou sem (/de); palavras em título, resumo e palavras-chave. */
+    const words = [], tlE = termList(rec, off), hdE = tlE.find(t => t.kind==='heading');
+    for (const t of tlE) if (t.kind==='heading' ? t.status !== 'off' : t.status==='ok') words.push(qe(t.text));
+    for (const t of (extras||[])) if (t.status==='ok') words.push(qxe(t.text));
+    const segs = [];
+    if (hdE && hdE.status !== 'off') segs.push(qe(rec.heading) + (emExp === false ? '/de' : '/exp'));
+    if (words.length) segs.push(wordsQuery(words, db));
+    if (!segs.length) return '';
+    return segs.length > 1 ? '('+segs.join(' OR ')+')' : segs[0];
+  }
+  if (db === 'scopus' || db === 'wos') {
+    /* Scopus e Web of Science não usam MeSH: o título entra como palavra livre, com os entry terms e sinônimos. */
+    const words = [];
+    for (const t of termList(rec, off)) if (t.kind==='heading' ? t.status !== 'off' : t.status==='ok') words.push(q(t.text));
+    for (const t of (extras||[])) if (t.status==='ok') words.push(qx(t.text));
+    return wordsQuery(words, db);
+  }
+  if (db !== 'pubmed') {
+    const tl2 = termList(rec, off), hd2 = tl2.find(t => t.kind==='heading');
+    const words = [];
+    for (const t of tl2) if (t.status==='ok') words.push(q(t.text));
+    for (const t of (extras||[])) if (t.status==='ok') words.push(qx(t.text));
+    const segs = [];
+    if (hd2 && hd2.status !== 'off' && rec.type !== 'supplementary') segs.push(db==='cochrane' ? '[mh '+q(rec.heading)+']' : 'mh:'+q(rec.heading));
+    if (words.length) segs.push(wordsQuery(words, db, useTw));
+    if (!segs.length) return '';
+    return segs.length > 1 ? '('+segs.join(' OR ')+')' : segs[0];
+  }
+  const tag = rec.type==='supplementary' ? 'nm' : 'Mesh';
+  const tl = termList(rec, off), parts = [];
+  const hd = tl.find(t => t.kind==='heading');
+  if (hd && hd.status !== 'off') parts.push(q(rec.heading)+'['+tag+']');
+  for (const t of tl) if (t.status==='ok') parts.push(q(t.text)+'[tiab]');
+  for (const t of (extras||[])) if (t.status==='ok') parts.push(qx(t.text)+'[tiab]');
+  return parts.length > 1 ? '('+parts.join(' OR ')+')' : parts.join('');
+}
+
+/* Campos que entram na estratégia: só os marcados em "usar na estratégia". */
+function activeFields(st){
+  const fr = st.frames[st.fw];
+  return FRAMEWORKS[st.fw].fields.filter(f => fr.use && fr.use[f.k]);
+}
+
+/* Cochrane: cada conceito vira linhas separadas (termo MeSH, termos de entrada e sinônimos) unidas por OR. */
+function cochraneLines(st){
+  const lines = []; let n = 0;
+  const add = (label, text, kind) => { n++; lines.push({ n, kind: kind||'pico', label, text }); return n; };
+  const vals = st.frames[st.fw].values, refs = [];
+  for (const f of activeFields(st)) {
+    const letterRefs = [];
+    for (const alt of splitAlternatives(vals[f.k])) {
+    const altRefs = [];
+    for (const nm of alt) {
+      const r = resolveConcept(nm, st.custom), rec = effectiveRec(r, r.key, st);
+      let mesh = '', words = [];
+      if (rec && (rec.heading || rec.entry.length)) {
+        const tl = termList(rec, st.off), hd = tl.find(t => t.kind==='heading');
+        const meshes = [];
+        if (hd && hd.status !== 'off' && rec.type !== 'supplementary') meshes.push('[mh '+q(rec.heading)+']');
+        for (const t of tl) if (t.status==='ok') words.push(q(t.text));
+        for (const x of (rec.more || [])) {
+          const h0 = termList({ heading:x.heading, entry:[] }, st.off)[0];
+          if (h0.status !== 'off' && x.type !== 'supplementary') meshes.push('[mh '+q(x.heading)+']');
+          if (h0.status === 'ok') words.push(q(x.heading));
+        }
+        mesh = meshes.join(' OR ');
+        for (const t of extraTerms(extraKey(rec, r.key), st, rec)) if (t.status==='ok') words.push(qx(t.text));
+      } else {
+        words.push(q(nm));
+        for (const t of extraTerms(extraKey(null, r.key), st, null)) if (t.status==='ok') words.push(qx(t.text));
+      }
+      const wq = wordsQuery(words, 'cochrane');
+      if (!mesh && !wq) continue;
+      const base = f.label + ' · ' + nm;
+      const m = mesh ? add(base + ': termo MeSH', mesh) : null;
+      const w = wq ? add(base + ': termos de entrada e sinônimos', wq) : null;
+      altRefs.push((m && w) ? add(base + ': MeSH OR termos', '#'+m+' OR #'+w, 's') : (m || w));
+    }
+    if (!altRefs.length) continue;
+    letterRefs.push(altRefs.length > 1 ? add(f.label + ': ' + alt.join(' + ') + ' (AND)', altRefs.map(x => '#'+x).join(' AND '), 's') : altRefs[0]);
+    }
+    if (!letterRefs.length) continue;
+    refs.push(letterRefs.length > 1 ? add(f.label + ': conceitos combinados', letterRefs.map(x => '#'+x).join(' OR '), 's') : letterRefs[0]);
+  }
+  if (refs.length > 1) add('Busca final', refs.map(x => '#'+x).join(' AND '), 'final');
+  return lines;
+}
+
+function buildStrategy(st){
+  const db = st.db || 'pubmed';
+  const warnings = [], lines = [], blocks = [];
+  const vals = st.frames[st.fw].values;
+  for (const f of activeFields(st)) {
+    const alts = splitAlternatives(vals[f.k]);
+    if (!alts.length) { warnings.push(f.short+' está vazio e ficou fora da estratégia.'); continue; }
+    const items = [];
+    for (const alt of alts) {
+    const fac = [];
+    for (const nm of alt) {
+      const r = resolveConcept(nm, st.custom);
+      const rec = effectiveRec(r, r.key, st);
+      if (rec && (rec.heading || rec.entry.length)) {
+        const cq = conceptQuery(rec, st.off, extraTerms(extraKey(rec, r.key), st, rec), db, st.useTw, st.emExp);
+        if (cq) fac.push(cq); else warnings.push(f.short+': todos os termos de "'+nm+'" estão desmarcados e ficaram fora da estratégia.');
+      }
+      else {
+        const ex = extraTerms(extraKey(null, r.key), st, null).filter(t => t.status==='ok');
+        const ws = db==='embase' ? [ qe(nm) ].concat(ex.map(t => qxe(t.text))) : [ q(nm) ].concat(ex.map(t => qx(t.text)));
+        fac.push(wordsQuery(ws, db, st.useTw));
+        warnings.push(f.short+': "'+nm+'" não tem termo MeSH aqui e entrou só em título e resumo'+(ex.length ? ', com '+ex.length+' sinônimo(s)/termo(s) adicionado(s)' : '')+'.');
+      }
+    }
+    if (!fac.length) continue;
+    items.push(fac.length === 1 ? fac[0] : '('+fac.join(' AND ')+')');
+    }
+    if (!items.length) continue;
+    blocks.push({ comp:f.k, label:f.label, text: items.length===1 ? items[0] : '('+items.join(' OR ')+')' });
+  }
+  const PF = db === 'cinahl' ? 'S' : '#';
+  let n = 0;
+  for (const b of blocks) { n++; b.n = n; lines.push({ n, kind:'pico', label:b.label, text:b.text }); }
+  const chosen = (st.fw==='PICO' && (db==='pubmed' || db==='embase' || db==='cinahl' || db==='wos')) ? filtersFor(db).filter(f => st.filters[f.id]) : [];
+  const useNot = db === 'pubmed';
+  const isNot = f => useNot && st.fnot && st.fnot[f.id];
+  const excl = chosen.filter(isNot), incl = chosen.filter(f => !isNot(f));
+  const fnums = [];
+  for (const f of incl) { n++; fnums.push(n); lines.push({ n, kind:'filter', label:'S · '+f.label, text:f.text }); }
+  let sNum = null;
+  if (fnums.length > 1) { n++; sNum = n; lines.push({ n, kind:'s', label:'S · filtros combinados', text:fnums.map(x=>PF+x).join(' OR ') }); }
+  else if (fnums.length === 1) sNum = fnums[0];
+  const refs = blocks.map(b => PF+b.n); if (sNum) refs.push(PF+sNum);
+  const emb = st.fw==='PICO' && db==='embase' && refs.length > 0;
+  const src = (emb && st.filters[SOURCE_EMB.id]) ? SOURCE_EMB : null;
+  const pub = (emb && st.filters[PUBTYPE_EMB.id]) ? PUBTYPE_EMB : null;
+  let cur = refs.length === 1 ? refs[0] : null, lastFinal = null;
+  const addFinal = (label, text) => { n++; lastFinal = { n, kind:'final', label, text }; lines.push(lastFinal); cur = PF+n; };
+  if (refs.length > 1) addFinal(incl.length ? 'PICO e filtros de desenho de estudo' : 'PICO', refs.join(' AND '));
+  if (excl.length && cur) {
+    const en = [];
+    for (const f of excl) { n++; en.push(n); lines.push({ n, kind:'filter', label:'NOT · '+f.label, text:f.text }); }
+    let eRef = PF+en[0];
+    if (en.length > 1) { n++; lines.push({ n, kind:'s', label:'NOT · filtros combinados', text:en.map(x=>PF+x).join(' OR ') }); eRef = PF+n; }
+    addFinal('Busca final', cur+' NOT '+eRef);
+  }
+  if (src) {
+    n++; const sn = n; lines.push({ n, kind:'s', label:'Fonte · '+src.label, text:src.text });
+    addFinal('PICO, filtros e fonte', cur+' AND #'+sn);
+  }
+  if (pub) {
+    n++; const pn = n; lines.push({ n, kind:'s', label:'Tipos de publicação · '+pub.label, text:pub.text });
+    addFinal('Busca final', cur+' NOT #'+pn);
+  }
+  if (lastFinal) lastFinal.label = 'Busca final';
+  const parts = blocks.map(b => b.text);
+  if (incl.length === 1) parts.push('('+incl[0].text+')');
+  else if (incl.length > 1) parts.push('('+incl.map(f => '('+f.text+')').join(' OR ')+')');
+  const notTxt = (excl.length && parts.length) ? ' NOT ' + (excl.length === 1 ? '('+excl[0].text+')' : '('+excl.map(f => '('+f.text+')').join(' OR ')+')') : '';
+  if (src) parts.push('('+src.text+')');
+  const psco = (st.fw==='PICO' && db==='scopus' && st.filters[PUBTYPE_SCO.id] && parts.length) ? PUBTYPE_SCO : null;
+  if (psco) return { lines, warnings, oneLine: parts.join(' AND ') + ' AND NOT (' + psco.text + ')' };
+  if (pub) return { lines: db==='cochrane' ? cochraneLines(st) : lines, warnings, oneLine: parts.join(' AND ') + ' NOT ' + pub.text };
+  return { lines: db==='cochrane' ? cochraneLines(st) : lines, warnings, oneLine: parts.join(' AND ') + notTxt };
+}
+
+/* Lê o texto copiado da página do MeSH (NCBI ou MeSH Browser). */
+function parseMeshPaste(text){
+  const raw = String(text||'').replace(/\r/g,'');
+  const lines = raw.split('\n').map(l => l.trim());
+  let uid = null, m;
+  if ((m = raw.match(/Unique ID:?\s*([DC]\d{5,9})/i))) uid = m[1].toUpperCase();
+  else if ((m = raw.match(/\b([DC]\d{6,9})\b/))) uid = m[1].toUpperCase();
+  const type = uid ? (uid[0]==='C' ? 'supplementary' : 'descriptor') : null;
+  let heading = '';
+  const hi = lines.findIndex(l => /^MeSH Heading\s*:?/i.test(l));
+  if (hi >= 0) heading = lines[hi].replace(/^MeSH Heading\s*:?\s*/i,'').trim() || (lines.slice(hi+1).find(Boolean)||'');
+  else {
+    const si = lines.findIndex(l => /^PubMed search builder options/i.test(l));
+    if (si > 0) { for (let i=si-1;i>=0;i--) if (lines[i]) { heading = lines[i]; break; } }
+  }
+  const STOP = /^(Subheadings|Supplemental Content|Previous Indexing|See Also|Related|Restrict|All MeSH Categories|Tree Number|PubMed search builder|MeSH Unique ID|Unique ID|Registry Number|Year introduced|Pharm|Details|Qualifiers|Concepts|Heading Mapped|Note|Date of Entry|Revision Date|Source|Frequency|NLM Classification|Public MeSH Note|History Note|Annotation|Scope Note|Entry Version|Send to|MeSH Tree)/i;
+  const bullet = /^[•·●▪\-\*–—]\s*/;
+  const entry = [];
+  const ei = lines.findIndex(l => /^Entry Terms?(\(s\))?\s*:?/i.test(l));
+  if (ei >= 0) {
+    const rest = lines[ei].replace(/^Entry Terms?(\(s\))?\s*:?\s*/i,'').trim();
+    if (rest) rest.split(';').forEach(x => { x = x.trim(); if (x) entry.push(x); });
+    for (let i = ei+1; i < lines.length && entry.length < 400; i++) {
+      const l = lines[i]; if (!l) continue;
+      if (STOP.test(l)) break;
+      const t = l.replace(bullet,'').trim(); if (t) entry.push(t);
+    }
+  } else {
+    lines.forEach(l => { const t = l.replace(bullet,'').trim(); if (t) entry.push(t); });
+  }
+  return { uid, type, heading, entry };
+}
+/*LOGIC_END*/
+</script>
+
+<script>
+(function(){
+  var LS = 'pico-pubmed-v4', LS_V3 = 'pico-pubmed-v3', LS_V2 = 'pico-pubmed-v2';
+  function clone(o){ return JSON.parse(JSON.stringify(o)); }
+  function defaults(){
+    var s = clone(EXAMPLE); s.filters = {};
+    FILTERS.concat(FILTERS_EMB, FILTERS_CIN, [SOURCE_EMB, PUBTYPE_EMB, PUBTYPE_SCO]).forEach(function(f){ s.filters[f.id] = !!EXAMPLE.filters[f.id]; });
+    s.fnot = {}; s.off = {}; s.custom = {}; s.mesh = {}; s.extra = {}; s.xon = {}; s.db = 'pubmed'; s.useTw = true; s.emExp = true;
+    return s;
+  }
+  function load(){
+    var s = defaults();
+    try {
+      var ver = 4, raw = localStorage.getItem(LS);
+      if (!raw) { raw = localStorage.getItem(LS_V3); ver = 3; }
+      if (!raw) { raw = localStorage.getItem(LS_V2); ver = 2; }
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (ver >= 3) {
+          if (FRAMEWORKS[o.fw]) s.fw = o.fw;
+          if (o.frames) Object.keys(FRAMEWORKS).forEach(function(fk){
+            var of = o.frames[fk]; if (!of) return;
+            /* PCC da versão 3 ainda com o exemplo antigo: usa o exemplo novo */
+            if (ver === 3 && fk === 'PCC' && of.values && of.values.P === 'doença de Crohn' && of.values.Cn === 'upadacitinibe' && !of.values.Ctx) return;
+            FRAMEWORKS[fk].fields.forEach(function(f){
+              if (of.values && typeof of.values[f.k]==='string') s.frames[fk].values[f.k] = of.values[f.k];
+              if (of.use && typeof of.use[f.k]==='boolean') s.frames[fk].use[f.k] = of.use[f.k];
+            });
+          });
+        } else {
+          /* versão anterior só tinha o PICO */
+          if (o.pico) ['P','I','C','O'].forEach(function(k){ if (typeof o.pico[k]==='string') s.frames.PICO.values[k] = o.pico[k]; });
+          if (typeof o.useC==='boolean') s.frames.PICO.use.C = o.useC;
+          if (typeof o.useO==='boolean') s.frames.PICO.use.O = o.useO;
+        }
+        if (o.filters) FILTERS.concat(FILTERS_EMB, FILTERS_CIN, [SOURCE_EMB, PUBTYPE_EMB, PUBTYPE_SCO]).forEach(function(f){ if (typeof o.filters[f.id]==='boolean') s.filters[f.id] = o.filters[f.id]; });
+        if (o.fnot && typeof o.fnot==='object') s.fnot = o.fnot;
+        if (o.off && typeof o.off==='object') s.off = o.off;
+        if (DBS[o.db]) s.db = o.db;
+        if (typeof o.useTw === 'boolean') s.useTw = o.useTw;
+        if (typeof o.emExp === 'boolean') s.emExp = o.emExp;
+        if (o.mesh && typeof o.mesh==='object') s.mesh = o.mesh;
+        if (o.custom && typeof o.custom==='object') Object.keys(o.custom).forEach(function(k){
+          var c = o.custom[k]; if (c && !s.mesh[k]) s.mesh[k] = { heading:String(c.heading||''), type:c.type==='supplementary'?'supplementary':'descriptor', entryText:(c.entry||[]).join('\n') };
+        });
+        if (o.extra && typeof o.extra==='object') s.extra = o.extra;
+        if (o.xon && typeof o.xon==='object') s.xon = o.xon;
+      }
+    } catch(e) {}
+    return s;
+  }
+  var state = load();
+  var drafts = {};
+  var timer = null;
+  function save(){ try { localStorage.setItem(LS, JSON.stringify({fw:state.fw,db:state.db,useTw:state.useTw,emExp:state.emExp,frames:state.frames,filters:state.filters,fnot:state.fnot,off:state.off,mesh:state.mesh,extra:state.extra,xon:state.xon})); } catch(e) {} }
+
+  function h(tag, props){
+    var el = document.createElement(tag);
+    Object.keys(props||{}).forEach(function(k){
+      var v = props[k];
+      if (k==='class') el.className = v;
+      else if (k==='text') el.textContent = v;
+      else if (k.indexOf('on')===0) el.addEventListener(k.slice(2), v);
+      else if (v===true) el.setAttribute(k,'');
+      else if (v!==false && v!=null) el.setAttribute(k, v);
+    });
+    for (var i=2;i<arguments.length;i++){
+      var kids = [].concat(arguments[i]);
+      kids.forEach(function(kid){ if (kid==null||kid===false) return; el.append(kid.nodeType ? kid : document.createTextNode(kid)); });
+    }
+    return el;
+  }
+  function $(id){ return document.getElementById(id); }
+
+  function highlight(text){
+    var frag = document.createDocumentFragment();
+    var re = /(\[[^\]]*\]|\b(?:mh|tw):|:ti,ab,kw|\bTITLE-ABS-KEY)|(\b(?:AND|OR|NOT)\b)|(#\d+)/g, last = 0, m;
+    while ((m = re.exec(text))) {
+      if (m.index > last) frag.append(text.slice(last, m.index));
+      frag.append(h('span', {class: m[1] ? 'tg' : (m[2] ? 'op' : 'hs'), text: m[0]}));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) frag.append(text.slice(last));
+    return frag;
+  }
+
+  function copyText(text, btn, node){
+    var old = btn.textContent;
+    function done(msg){ btn.textContent = msg; setTimeout(function(){ btn.textContent = old; }, 1400); }
+    function fallback(){
+      try {
+        var ta = h('textarea', {style:'position:fixed;opacity:0;left:-9999px'}); ta.value = text;
+        document.body.append(ta); ta.select();
+        var ok = document.execCommand('copy'); ta.remove();
+        if (ok) { done('Copiado'); return; }
+      } catch(e) {}
+      if (node) { var r = document.createRange(); r.selectNodeContents(node); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+      done('Selecionado: Ctrl+C');
+    }
+    try { navigator.clipboard.writeText(text).then(function(){ done('Copiado'); }, fallback); } catch(e) { fallback(); }
+  }
+
+  /* ---------- pergunta ---------- */
+  function selectFramework(k){ if (state.fw === k) return; state.fw = k; save(); renderAll(); var b = $('tab-'+k); if (b) b.focus(); }
+
+  function renderDb(){
+    var box = $('dbopts'); box.textContent = '';
+    Object.keys(DBS).forEach(function(k){
+      var rb = h('input', {type:'radio', name:'db', value:k, id:'db-'+k}); rb.checked = state.db === k;
+      rb.addEventListener('change', function(){ state.db = k; save(); renderAll(); });
+      box.append(h('label', {for:'db-'+k, class: state.db === k ? 'is-on' : ''}, rb, DBS[k].label));
+    });
+    var row = $('tw-row'); row.textContent = ''; $('sec-lilacs').hidden = state.db !== 'lilacs' && state.db !== 'embase' && state.db !== 'cinahl';
+    if (state.db === 'embase' || state.db === 'cinahl') {
+      var cinO = state.db === 'cinahl';
+      $('opt-title').textContent = cinO ? 'Opção do CINAHL' : 'Opção do Embase';
+      var ex = h('input', {type:'checkbox', id:'use-exp'}); ex.checked = state.emExp !== false;
+      ex.addEventListener('change', function(){ state.emExp = ex.checked; save(); renderOutput(); });
+      row.append(h('label', {class:'use', for:'use-exp'}, ex, (cinO ? ' Explodir o CINAHL Heading (+), incluindo os termos mais específicos. Desmarcado, usa só o termo.' : ' Explodir o termo Emtree (/exp), incluindo os termos mais específicos. Desmarcado, usa só o termo (/de).')));
+    } else {
+      $('opt-title').textContent = 'Opção da LILACS';
+      var tw = h('input', {type:'checkbox', id:'use-tw'}); tw.checked = state.useTw !== false;
+      tw.addEventListener('change', function(){ state.useTw = tw.checked; save(); renderOutput(); });
+      row.append(h('label', {class:'use', for:'use-tw'}, tw, ' Usar o campo tw (título, resumo e assunto): nos termos que não são MeSH'));
+    }
+  }
+
+  function renderQuestion(){
+    var fwk = state.fw, fw = FRAMEWORKS[fwk], fr = state.frames[fwk];
+    var keys = Object.keys(FRAMEWORKS);
+    var tabs = $('tabs'); tabs.textContent = '';
+    keys.forEach(function(k, i){
+      var sel = k === fwk;
+      var b = h('button', {type:'button', class:'tab', role:'tab', id:'tab-'+k, 'aria-selected':String(sel), 'aria-controls':'fields', tabindex: sel ? '0' : '-1'}, FRAMEWORKS[k].title);
+      b.addEventListener('click', function(){ selectFramework(k); });
+      b.addEventListener('keydown', function(e){
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          e.preventDefault();
+          selectFramework(keys[(i + (e.key === 'ArrowRight' ? 1 : keys.length - 1)) % keys.length]);
+        }
+      });
+      tabs.append(b);
+    });
+    $('fw-desc').textContent = fw.desc;
+    var box = $('fields'); box.setAttribute('aria-labelledby', 'tab-'+fwk); box.textContent = '';
+    fw.fields.forEach(function(f){
+      var on = !!fr.use[f.k];
+      var input = h('input', {id:'in-'+f.k, type:'text', autocomplete:'off', spellcheck:'false', placeholder:f.ph});
+      input.value = fr.values[f.k] || '';
+      input.addEventListener('input', function(e){
+        fr.values[f.k] = e.target.value; save();
+        clearTimeout(timer); timer = setTimeout(function(){ renderCards(); renderOutput(); }, 250);
+      });
+      var cb = h('input', {type:'checkbox', id:'use-'+f.k});
+      cb.checked = on;
+      cb.addEventListener('change', function(){ fr.use[f.k] = cb.checked; save(); renderAll(); });
+      var head = h('div', {class:'lab-row'}, h('label', {for:'in-'+f.k, text:f.label}), h('label', {class:'use', for:'use-'+f.k}, cb, ' usar na estratégia'));
+      box.append(h('div', {class:'field'+(on ? '' : ' is-off')}, head, input));
+    });
+    var act = activeFields(state).map(function(f){ return f.short; });
+    var en = $('ef-note');
+    en.textContent = fw.note ? fw.note + ' ' + (act.length ? 'Entram na estratégia: ' + act.join(', ') + '.' : 'Nenhuma letra está marcada.') : '';
+    en.hidden = !fw.note;
+    var ob = $('fw-obs'); ob.textContent = fw.obs ? 'Observação: ' + fw.obs : ''; ob.hidden = !fw.obs;
+  }
+
+  /* ---------- cartões de termos ---------- */
+  var LIVE = false; /* true no arquivo para baixar: consulta o MeSH do NCBI direto do navegador */
+  var uidCounter = 0;
+  function renderCards(){
+    var box = $('cards'); box.textContent = '';
+    var any = false;
+    var vals = state.frames[state.fw].values;
+    activeFields(state).forEach(function(f){
+      splitConcepts(vals[f.k]).forEach(function(name){
+        any = true;
+        box.append(card(f, name));
+      });
+    });
+    if (!any) box.append(h('p', {class:'hint', text:'Marque pelo menos uma letra e preencha o campo para ver os termos.'}));
+  }
+
+  function meshOf(key, r){
+    if (state.mesh[key]) return state.mesh[key];
+    if (r.status==='found' && state.db !== 'embase') return { heading:r.rec.heading, type: r.rec.type==='supplementary' ? 'supplementary' : 'descriptor', entryText:(r.rec.entry||[]).join('\n') };
+    return { heading:'', type:'descriptor', entryText:'' };
+  }
+  function setMesh(key, r, patch){ var m = Object.assign({}, meshOf(key, r), patch); state.mesh[key] = m; save(); return m; }
+  function recOf(m){ return { heading:String(m.heading||'').trim(), type:m.type, entry:entryList(m.entryText), more:moreList(m) }; }
+
+  /* ---------- consulta ao MeSH (NCBI E-utilities): só no arquivo para baixar, com internet ---------- */
+  var NCBI = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+  var lookups = {}, queue = Promise.resolve();
+  function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  function getJson(u){ return fetch(u).then(function(r){ if (!r.ok) throw new Error('http '+r.status); return r.json(); }); }
+  function recFromSummary(o){
+    var terms = (o && o.ds_meshterms || []).map(String).filter(Boolean); if (!terms.length) return null;
+    var uid = o.ds_meshui || null;
+    return { heading:terms[0], type: (uid && uid[0]==='C') ? 'supplementary' : 'descriptor', entryText:terms.slice(1).join('\n') };
+  }
+  function ncbiLookup(key, text){
+    if (lookups[key] && lookups[key].st === 'loading') return;
+    lookups[key] = { st:'loading' }; renderCards();
+    var nk = norm(text);
+    queue = queue.then(function(){ return sleep(350); }).then(function(){
+      return getJson(NCBI+'esearch.fcgi?db=mesh&retmode=json&retmax=6&tool=pico-pubmed&term='+encodeURIComponent(text)).then(function(j){
+        var ids = (j.esearchresult && j.esearchresult.idlist) || [];
+        if (!ids.length) { lookups[key] = { st:'nf' }; return; }
+        return sleep(350).then(function(){ return getJson(NCBI+'esummary.fcgi?db=mesh&retmode=json&tool=pico-pubmed&id='+ids.join(',')); }).then(function(sm){
+          var recs = ids.map(function(id){ return sm.result && sm.result[id]; }).filter(Boolean).map(recFromSummary).filter(Boolean);
+          var exact = recs.find(function(r){ return [r.heading].concat(entryList(r.entryText)).some(function(t){ return norm(t) === nk; }); });
+          if (exact) { state.mesh[key] = exact; save(); delete lookups[key]; }
+          else lookups[key] = { st: recs.length ? 'cands' : 'nf', cands:recs };
+        });
+      });
+    }).catch(function(){ lookups[key] = { st:'err' }; }).then(function(){ renderAll(); });
+  }
+  function lookupInfo(key){
+    var L = lookups[key]; if (!L) return null;
+    if (L.st === 'loading') return h('p', {class:'chip-legend', text:'Buscando no MeSH (NCBI)…'});
+    if (L.st === 'nf') return h('p', {class:'chip-legend', text:'Nenhum termo MeSH encontrado. O NCBI busca em inglês: digite o termo em inglês.'});
+    if (L.st === 'err') return h('p', {class:'chip-legend', text:'Não foi possível acessar o NCBI (sem internet ou bloqueio do navegador). Use o botão de pesquisa, copie os entry terms e cole abaixo.'});
+    var sg = h('div', {class:'suggest'}, h('span', {text:'Resultados do NCBI, escolha um:'}));
+    (L.cands||[]).forEach(function(cd){ sg.append(h('button', {type:'button', class:'btn ghost', onclick:function(){ state.mesh[key] = cd; delete lookups[key]; save(); renderAll(); }}, cd.heading)); });
+    return sg;
+  }
+
+  function looksLikePage(t){ return /Entry Terms?|Unique ID|MeSH Heading|PubMed search builder/i.test(t); }
+
+  function extrasBox(tkey, name, rec){
+    var wrap = h('div', {class:'block'});
+    wrap.append(h('h4', {text:(state.db === 'cinahl' ? '2' : '3') + ' · Sinônimos e termos relacionados'}));
+    var list = extraTerms(tkey, state, rec);
+    var chips = h('div', {class:'chips'});
+    list.forEach(function(t){
+      if (t.status==='comma') { chips.append(h('span', {class:'chip is-comma', title:'Contém vírgula: não entra na estratégia'}, t.text)); return; }
+      var cls = 'chip x-'+(t.kind==='r' ? 'rel' : 'syn') + (t.status==='off' ? ' is-off' : '');
+      var b = h('button', {type:'button', class:cls, 'aria-pressed':String(t.status!=='off'),
+        title:(t.kind==='r' ? 'Relacionado ou mais amplo' : 'Sinônimo') + (t.src==='user' ? ', adicionado por você' : ', sugestão da página') + '. Clique para incluir ou excluir.'}, t.text);
+      b.addEventListener('click', function(){
+        var on = t.status==='off'; state.xon[t.key] = on;
+        save(); renderCards(); renderOutput();
+      });
+      if (t.removable) {
+        var rm = h('button', {type:'button', class:'chip-x', 'aria-label':'Remover '+t.text, title:'Remover termo', text:'×'});
+        rm.addEventListener('click', function(){
+          state.extra[tkey] = (state.extra[tkey]||[]).filter(function(x){ return x.t.toLowerCase() !== t.text.toLowerCase(); });
+          delete state.xon[t.key]; save(); renderCards(); renderOutput();
+        });
+        chips.append(h('span', {class:'chip-wrap'}, b, rm));
+      } else chips.append(b);
+    });
+    if (!list.length) chips.append(h('span', {class:'hint', text:'Nenhum termo adicional ainda.'}));
+    wrap.append(chips);
+    wrap.append(h('p', {class:'chip-legend', text:'Estes termos não vêm do MeSH: revise antes de usar. Sinônimos entram marcados; relacionados (mais amplos) vêm desmarcados. Clique para incluir ou excluir.'}));
+    var inp = h('input', {type:'text', autocomplete:'off', spellcheck:'false', placeholder:'Adicionar termo (ex.: pharmacist*)', 'aria-label':'Adicionar termo a '+name});
+    var msg = h('p', {class:'paste-err', hidden:true});
+    function addTerm(){
+      var t = inp.value.replace(/"/g,'').trim();
+      if (!t) return;
+      if (t.indexOf(',') >= 0) { msg.textContent = 'Termo com vírgula não entra na estratégia. Remova a vírgula.'; msg.hidden = false; return; }
+      var cur = state.extra[tkey] || (state.extra[tkey] = []);
+      var dup = extraTerms(tkey, state, rec).some(function(x){ return x.text.toLowerCase() === t.toLowerCase(); });
+      if (rec && termList(rec, {}).some(function(x){ return x.text.toLowerCase() === t.toLowerCase(); })) dup = true;
+      if (dup) { msg.textContent = 'Esse termo já está na lista.'; msg.hidden = false; return; }
+      cur.push({ t:t, k:'s', src:'user' }); save(); renderCards(); renderOutput();
+    }
+    inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') { e.preventDefault(); addTerm(); } });
+    wrap.append(h('div', {class:'add-row'}, inp, h('button', {type:'button', class:'btn', onclick:addTerm}, 'Adicionar termo')), msg);
+    return wrap;
+  }
+
+  function card(field, name){
+    var r = resolveConcept(name, state.custom);
+    var key = r.key, id = ++uidCounter, cin = state.db === 'cinahl', emb = state.db === 'embase' || cin, TH = cin ? 'CINAHL Heading' : 'Emtree', mkey = (state.db === 'embase' ? 'emt|' : (cin ? 'cin|' : '')) + key;
+    var m = meshOf(mkey, r), rec = recOf(m), edited = !!state.mesh[mkey];
+    var head = h('div', {class:'card-head'}, h('span', {class:'badge', text:field.short}), h('span', {class:'typed', text:name}), h('span', {class:'arrow', text:'→'}),
+      h('strong', {class:'heading', text: rec.heading || 'sem termo definido'}));
+    var c = h('div', {class:'card'}, head);
+    if (rec.heading) head.append(h('span', {class:'pill', text: rec.type==='supplementary' ? 'Conceito suplementar' : 'Descritor'}));
+    head.append(h('span', {class:'pill '+((!edited && r.status==='found' && !emb) ? 'src-dict' : ''), text: (!edited && r.status==='found' && !emb) ? 'conferido no MeSH' : (edited ? 'definido por você' : (emb ? 'sem termo '+TH+'' : 'sem termo MeSH'))}));
+    if (!edited && r.status==='found' && !emb && r.rec.note) c.append(h('p', {class:'note', text:r.rec.note}));
+
+    /* bloco 1: termo MeSH ou conceito suplementar */
+    var b1 = h('div', {class:'block'}, h('h4', {text:emb ? '1 · Termo '+TH+'' : ((state.db === 'scopus' || state.db === 'wos') ? '1 · Termo MeSH (entra como palavra livre)' : '1 · Termo MeSH ou conceito suplementar')}));
+    var inHead = h('input', {type:'text', id:'hd-'+id, value:m.heading, autocomplete:'off', spellcheck:'false', placeholder: emb ? 'Termo preferido do '+TH+', em inglês' : 'Título em inglês, como no MeSH', 'aria-label':'Termo MeSH de '+name});
+    var sel = h('select', {id:'ty-'+id, 'aria-label':'Tipo do termo'}, h('option', {value:'descriptor', text:'MeSH (descritor) → [Mesh]'}), h('option', {value:'supplementary', text:'Conceito suplementar → [nm]'}));
+    sel.value = m.type;
+    inHead.addEventListener('input', function(){ setMesh(mkey, r, {heading:inHead.value}); renderOutput(); });
+    inHead.addEventListener('change', function(){ renderCards(); });
+    sel.addEventListener('change', function(){ setMesh(mkey, r, {type:sel.value}); renderCards(); renderOutput(); });
+    if (state.db === 'scopus' || state.db === 'wos' || emb) sel.hidden = true;
+    b1.append(h('div', {class:'row2'}, inHead, sel));
+    var hk = offKey(rec, rec.heading);
+    var use = h('input', {type:'checkbox', id:'uh-'+id}); use.checked = !state.off[hk]; use.disabled = !rec.heading;
+    use.addEventListener('change', function(){ if (use.checked) delete state.off[hk]; else state.off[hk] = true; save(); renderOutput(); });
+    var meshHref = emb ? (cin ? 'https://search.ebscohost.com/' : 'https://www.embase.com/emtree') : 'https://www.ncbi.nlm.nih.gov/mesh/?term=' + encodeURIComponent(rec.heading || name);
+    var acts = h('div', {class:'card-actions'}, h('label', {class:'use', for:'uh-'+id}, use, ((state.db === 'scopus' || state.db === 'wos' || emb) ? ' usar o termo na estratégia' : ' usar o termo MeSH na estratégia')),
+      h('a', {class:'btn', href:meshHref, target:'_blank', rel:'noopener', text: emb ? (cin ? 'Pesquisar nos CINAHL Headings ↗' : 'Pesquisar no '+TH+' ↗') : 'Pesquisar no NCBI ↗'}));
+    if (LIVE && !emb) acts.append(h('button', {type:'button', class:'btn ghost', onclick:function(){ ncbiLookup(key, rec.heading || name); }}, 'Preencher pelo NCBI'));
+    if (edited) acts.append(h('button', {type:'button', class:'btn ghost', onclick:function(){ delete state.mesh[mkey]; save(); renderAll(); }}, 'Desfazer minhas alterações'));
+    b1.append(acts);
+    /* outros termos MeSH do mesmo conceito */
+    var thName = cin ? 'CINAHL Heading' : (emb ? 'termo Emtree' : ((state.db === 'scopus' || state.db === 'wos') ? 'termo' : 'termo MeSH'));
+    var moreRaw = Array.isArray(m.more) ? m.more : [];
+    var saveMore = function(arr){ setMesh(mkey, r, { more:arr }); };
+    moreRaw.forEach(function(mo, ix){
+      var mh = String(mo.heading||'').trim();
+      var mi = h('input', {type:'text', value:mo.heading||'', autocomplete:'off', spellcheck:'false', placeholder:'Outro '+thName+', em inglês', 'aria-label':'Outro '+thName+' de '+name});
+      mi.addEventListener('input', function(){ var arr = moreRaw.slice(); arr[ix] = Object.assign({}, arr[ix], {heading:mi.value}); moreRaw = arr; saveMore(arr); renderOutput(); });
+      mi.addEventListener('change', function(){ renderCards(); });
+      var ms = h('select', {'aria-label':'Tipo do termo'}, h('option', {value:'descriptor', text:'MeSH (descritor) → [Mesh]'}), h('option', {value:'supplementary', text:'Conceito suplementar → [nm]'}));
+      ms.value = mo.type === 'supplementary' ? 'supplementary' : 'descriptor';
+      ms.addEventListener('change', function(){ var arr = moreRaw.slice(); arr[ix] = Object.assign({}, arr[ix], {type:ms.value}); saveMore(arr); renderCards(); renderOutput(); });
+      if (state.db === 'scopus' || state.db === 'wos' || emb) ms.hidden = true;
+      b1.append(h('div', {class:'row2'}, mi, ms));
+      var mk = offKey({heading:mh}, mh), mu = h('input', {type:'checkbox', id:'um-'+id+'-'+ix});
+      mu.checked = !state.off[mk]; mu.disabled = !mh;
+      mu.addEventListener('change', function(){ if (mu.checked) delete state.off[mk]; else state.off[mk] = true; save(); renderOutput(); });
+      b1.append(h('div', {class:'card-actions'}, h('label', {class:'use', for:'um-'+id+'-'+ix}, mu, ' usar este termo na estratégia'),
+        h('button', {type:'button', class:'btn ghost', onclick:function(){ var arr = moreRaw.slice(); arr.splice(ix, 1); saveMore(arr); renderAll(); }}, 'Remover')));
+    });
+    b1.append(h('div', {class:'card-actions'}, h('button', {type:'button', class:'btn ghost', onclick:function(){ saveMore(moreRaw.concat([{heading:'', type:'descriptor'}])); renderCards(); }}, '+ Adicionar outro '+thName)));
+    if (r.status==='suggest' && !edited && !emb) {
+      var sg = h('div', {class:'suggest'}, h('span', {text:'Você quis dizer:'}));
+      r.cands.forEach(function(cd){ sg.append(h('button', {type:'button', class:'btn ghost', onclick:function(){ state.mesh[mkey] = { heading:cd.heading, type:cd.type==='supplementary'?'supplementary':'descriptor', entryText:(cd.entry||[]).join('\n') }; save(); renderAll(); }}, cd.heading)); });
+      b1.append(sg);
+    }
+    var li = (LIVE && !emb) ? lookupInfo(key) : null; if (li) b1.append(li);
+    if ((r.status==='none' || emb) && !edited) b1.append(h('p', {class:'chip-legend', text: emb ? 'Sem termo '+TH+' definido. Pesquise no '+TH+' (em inglês) e digite o termo preferido aqui. Até lá, o texto digitado entra só como palavra em título, resumo e palavras-chave.' : 'Sem termo conhecido. Pesquise no NCBI (em inglês), digite o título aqui e escolha o tipo. Até lá, o texto digitado entra só em título e resumo.'}));
+    c.append(b1);
+
+    /* bloco 2: entry terms */
+    if (!cin) {
+    var b2 = h('div', {class:'block'}, h('h4', {text:emb ? '2 · Sinônimos do '+TH+'' : '2 · Termos de entrada (entry terms)'}));
+    var ta = h('textarea', {id:'et-'+id, spellcheck:'false', rows:'5', 'aria-label':'Entry terms de '+name, placeholder: emb ? 'Cole aqui os sinônimos do '+TH+', um por linha.' : 'Cole aqui todos os entry terms do NCBI, um por linha. Se preferir, cole a página inteira do MeSH.'});
+    ta.value = m.entryText;
+    ta.addEventListener('input', function(){ setMesh(mkey, r, {entryText:ta.value}); renderOutput(); });
+    ta.addEventListener('change', function(){
+      if (!emb && looksLikePage(ta.value)) {
+        var p = parseMeshPaste(ta.value), cur = meshOf(mkey, r);
+        setMesh(mkey, r, { heading: p.heading || cur.heading.trim(), type: p.type || cur.type, entryText: p.entry.join('\n') });
+      }
+      renderAll();
+    });
+    b2.append(ta);
+    var chips = h('div', {class:'chips'});
+    termList(rec, state.off).forEach(function(t){
+      if (t.kind==='heading') return;
+      if (t.status==='comma') { chips.append(h('span', {class:'chip is-comma', title:'Contém vírgula: não entra na estratégia'}, t.text)); return; }
+      var k = offKey(rec, t.text);
+      var chip = h('button', {type:'button', class:'chip'+(t.status==='off'?' is-off':''), 'aria-pressed': String(t.status!=='off'), title:'Clique para incluir ou excluir'}, t.text);
+      chip.addEventListener('click', function(){
+        if (state.off[k]) delete state.off[k]; else state.off[k] = true;
+        chip.classList.toggle('is-off', !!state.off[k]);
+        chip.setAttribute('aria-pressed', String(!state.off[k]));
+        save(); renderOutput();
+      });
+      chips.append(chip);
+    });
+    if (chips.childNodes.length) b2.append(chips, h('p', {class:'chip-legend', text:'Verde: entra em título e resumo. Tracejado e riscado: tem vírgula e fica de fora. Clique num termo para excluí-lo.'}));
+    if (state.db === 'cochrane' || state.db === 'lilacs' || state.db === 'scopus' || state.db === 'wos') b2.append(h('p', {class:'notice obs', text:'Observação: os entry terms podem indicar sinônimos e termos relacionados.'}));
+    c.append(b2);
+    }
+
+    c.append(extrasBox(extraKey(rec, key), name, rec));
+    return c;
+  }
+
+  /* ---------- filtros ---------- */
+  function renderFilters(){
+    var box = $('filters'); box.textContent = '';
+    filtersFor(state.db).forEach(function(f, i){
+      var cb = h('input', {type:'checkbox', id:'flt-'+f.id});
+      cb.checked = !!state.filters[f.id];
+      var cbn = null;
+      cb.addEventListener('change', function(){ state.filters[f.id] = cb.checked; if (cbn) cbn.disabled = !cb.checked; save(); renderOutput(); });
+      var pre = h('pre', {class:'code'}); pre.append(highlight(f.text));
+      var kids = [h('label', {class:'f-main', for:'flt-'+f.id}, cb, h('span', {}, h('strong', {text:f.label}), h('small', {text:f.desc})))];
+      if (state.db === 'pubmed') {
+        cbn = h('input', {type:'checkbox', id:'not-'+f.id});
+        cbn.checked = !!state.fnot[f.id]; cbn.disabled = !cb.checked;
+        cbn.addEventListener('change', function(){ if (cbn.checked) state.fnot[f.id] = true; else delete state.fnot[f.id]; save(); renderOutput(); });
+        kids.push(h('label', {class:'use f-not', for:'not-'+f.id}, cbn, ' Excluir da busca (NOT) em vez de incluir'));
+      }
+      kids.push(h('details', {}, h('summary', {text:'Ver texto do filtro'}), pre));
+      box.append(h.apply(null, ['div', {class:'filter'}].concat(kids)));
+    });
+    if (state.db === 'embase' || state.db === 'scopus') {
+      (state.db === 'scopus' ? [['Tipos de publicação', PUBTYPE_SCO, '']] : [['Fonte', SOURCE_EMB, ''], ['Tipos de publicação', PUBTYPE_EMB, '']]).forEach(function(g){
+        var f = g[1], cb2 = h('input', {type:'checkbox', id:'flt-'+f.id}); cb2.checked = !!state.filters[f.id];
+        cb2.addEventListener('change', function(){ state.filters[f.id] = cb2.checked; save(); renderOutput(); });
+        var pre2 = h('pre', {class:'code'}); pre2.append(highlight(f.text));
+        box.append(h('h3', {class:'f-group', text:g[0]}),
+          h('div', {class:'filter'},
+            h('label', {class:'f-main', for:'flt-'+f.id}, cb2, h('span', {}, h('strong', {text:f.label}), h('small', {text:f.desc + g[2]}))),
+            h('details', {}, h('summary', {text:'Ver texto do filtro'}), pre2)));
+      });
+    }
+  }
+
+  var DB_NOTES = {
+    pubmed: '',
+    embase: 'Embase (embase.com), busca avançada (Advanced): cole cada linha numerada, uma por vez, e combine-as (#1 AND #2). Termos Emtree entram como \'termo\'/exp e palavras como (…):ti,ab,kw, entre aspas simples quando são frases. Apóstrofos são retirados dos termos. Os filtros (ECR e revisões sistemáticas e metanálises) já estão na sintaxe do Embase. O Embase pede acesso institucional.',
+    cinahl: 'CINAHL (EBSCO), busca avançada: cole cada linha numerada, uma por vez, e combine-as (S1 AND S2). Os CINAHL Headings entram como MH "Termo+" (com explosão; o + é omitido se você desmarcar a opção) e as palavras como TI (…) OR AB (…), em título e resumo. Frases ficam entre aspas e * serve de truncamento. Os filtros de desenho de estudo (revisões sistemáticas, qualitativos, observacionais, diretrizes, econômicos e ensaios clínicos) são linhas próprias, combinadas com OR e depois com AND. Entre pela sua instituição.',
+  wos: 'Web of Science, Pesquisa avançada: cole cada linha numerada, uma por vez, e combine-as (#1 AND #2). A Web of Science não usa MeSH: o título MeSH entra como palavra livre, junto com os entry terms e sinônimos, em TS= (tópico: título, resumo e palavras-chave). Frases ficam entre aspas e * serve de truncamento. O filtro de desenho de estudo (ECR) é uma linha própria, combinada com AND. Se a Web of Science pedir login, use o acesso da sua instituição.',
+  scopus: 'Scopus, Busca avançada: cole a linha única. O Scopus não usa MeSH: o título MeSH entra como palavra livre, junto com os entry terms e sinônimos, em TITLE-ABS-KEY (título, resumo e palavras-chave). Frases ficam entre aspas, que aceitam variações de plural e ortografia, e * serve de truncamento. Filtros de desenho de estudo não se aplicam; o filtro de tipos de publicação entra no final, com AND NOT. Se o Scopus pedir login, use o acesso da sua instituição.',
+    cochrane: 'Cochrane Library, aba Search manager: cole cada linha numerada, uma por vez, e combine-as (#1 AND #2). Termos MeSH entram como [mh "Termo"] (com explosão, que é o padrão da base) e palavras como (…):ti,ab,kw. Conceitos suplementares não são MeSH no Cochrane e entram só como texto. Filtros de desenho de estudo não se aplicam: a base já reúne ensaios e revisões.',
+    lilacs: 'LILACS pela BVS: rode cada linha numerada na busca avançada, com a base LILACS selecionada, e combine-as pelo histórico (#1 AND #2). Se a sua tela não aceitar combinar pelo número, use a linha única, que traz tudo em uma expressão. Termos MeSH/DeCS entram como mh:"Termo" (aceita português, inglês, espanhol e francês) e palavras como tw:(…). Conceitos suplementares entram só como texto. Como a LILACS indexa sobretudo em português e espanhol, acrescente sinônimos nesses idiomas no bloco 3. Filtros de desenho de estudo não se aplicam: use os filtros da própria BVS.'
+  };
+
+  /* ---------- saída ---------- */
+  function renderOutput(){
+    var res = buildStrategy(state);
+    $('meta').textContent = 'Busca montada em ' + new Date().toLocaleDateString('pt-BR') + ' · ' + DBS[state.db].label;
+    var wl = $('warnings'); wl.textContent = '';
+    res.warnings.forEach(function(w){ wl.append(h('li', {text:w})); });
+    var box = $('history'); box.textContent = '';
+    if (!res.lines.length) { box.append(h('p', {class:'empty', text:'Preencha P e I para montar a estratégia.'})); }
+    res.lines.forEach(function(L){
+      var long = L.text.length > 260;
+      var q = h('div', {class:'hq'+(long?' clamp':'')}); q.append(highlight(L.text));
+      var btns = h('div', {class:'hbtns'});
+      var cp = h('button', {type:'button', class:'mini'}, 'Copiar');
+      cp.addEventListener('click', function(){ copyText(L.text, cp, q); });
+      btns.append(cp);
+      if (long) {
+        var tg = h('button', {type:'button', class:'mini'}, 'Expandir');
+        tg.addEventListener('click', function(){ var o = q.classList.toggle('is-open'); tg.textContent = o ? 'Recolher' : 'Expandir'; });
+        btns.append(tg);
+      }
+      box.append(h('div', {class:'hrow'+(L.kind==='final'?' is-final':'')},
+        h('div', {class:'hnum', text:(state.db === 'cinahl' ? 'S' : '#')+L.n}), h('div', {class:'hlab', text:L.label}), btns, q));
+    });
+    var one = $('oneline'); one.textContent = '';
+    if (res.oneLine) one.append(highlight(res.oneLine)); else one.textContent = '';
+    var link = $('pm-link'), note = $('link-note');
+    var enc = encodeURIComponent(res.oneLine || '');
+    var db = state.db, ok = !!res.oneLine && enc.length <= 7000;
+    var noOne = db === 'cochrane' || db === 'embase' || db === 'cinahl' || db === 'wos';
+    var oneOnly = db === 'scopus';
+    $('history').hidden = oneOnly; $('btn-copy-hist').hidden = oneOnly;
+    $('h-one').hidden = noOne; $('btn-copy-one').hidden = noOne; $('oneline').hidden = noOne;
+    link.hidden = false;
+    link.textContent = db === 'cochrane' ? 'Abrir na Cochrane Library' : db === 'scopus' ? 'Abrir no Scopus' : db === 'wos' ? 'Abrir na Web of Science' : db === 'cinahl' ? 'Abrir no CINAHL (EBSCO)' : db === 'embase' ? 'Abrir no Embase' : db === 'lilacs' ? 'Abrir na BVS' : 'Abrir no PubMed';
+    var dn = $('db-note'); dn.textContent = DB_NOTES[db]; dn.hidden = !DB_NOTES[db];
+    if (db === 'cinahl') { link.href = 'https://search.ebscohost.com/'; link.removeAttribute('aria-disabled'); note.textContent = res.oneLine ? 'O CINAHL não recebe a estratégia pelo link: entre pela sua instituição, abra a busca avançada e cole as linhas.' : ''; }
+    else if (db === 'embase') { link.href = 'https://www.embase.com/search/advanced'; link.removeAttribute('aria-disabled'); note.textContent = res.oneLine ? 'O Embase não recebe a estratégia pelo link: abra a busca avançada e cole as linhas.' : ''; }
+    else if (db === 'wos') { link.href = 'https://www.webofscience.com/wos/woscc/advanced-search'; link.removeAttribute('aria-disabled'); note.textContent = res.oneLine ? 'A Web of Science não recebe a estratégia pelo link: abra a pesquisa avançada e cole as linhas. Utilize o Query Builder.' : ''; }
+    else if (db === 'scopus') { link.href = 'https://www.scopus.com/search/form.uri?display=advanced'; link.removeAttribute('aria-disabled'); note.textContent = res.oneLine ? 'O Scopus não recebe a estratégia pelo link: abra a busca avançada e cole.' : ''; }
+    else if (db === 'cochrane') { link.href = 'https://www.cochranelibrary.com/advanced-search/search-manager'; link.removeAttribute('aria-disabled'); note.textContent = res.oneLine ? 'A Cochrane Library não recebe a estratégia pelo link: abra o Search manager e cole as linhas.' : ''; }
+    else if (ok) {
+      link.href = db === 'lilacs' ? 'https://pesquisa.bvsalud.org/portal/?lang=pt&q=' + enc : 'https://pubmed.ncbi.nlm.nih.gov/?term=' + enc;
+      link.removeAttribute('aria-disabled'); note.textContent = db === 'lilacs' ? 'O link abre a busca no portal da BVS. Selecione a base LILACS nos filtros, se necessário.' : '';
+    } else {
+      link.href = db === 'lilacs' ? 'https://pesquisa.bvsalud.org/portal/' : 'https://pubmed.ncbi.nlm.nih.gov/'; link.setAttribute('aria-disabled', 'true');
+      note.textContent = res.oneLine ? 'A estratégia é longa demais para ir por link. Copie e cole na busca avançada.' : '';
+    }
+    $('btn-copy-one').onclick = function(){ copyText(res.oneLine, this, one); };
+    $('btn-copy-hist').onclick = function(){ copyText(res.lines.map(function(L){ return (state.db === 'cinahl' ? 'S' : '#')+L.n+'  '+L.label+'\n'+L.text; }).join('\n\n'), this); };
+  }
+
+  function renderAll(){ $('t-terms').textContent = state.db === 'cinahl' ? 'CINAHL Headings, termos relacionados e sinônimos' : state.db === 'embase' ? 'Emtree, termos relacionados e sinônimos' : ((state.db === 'scopus' || state.db === 'wos') ? 'Termos relacionados e sinônimos' : 'Termos MeSH, entry terms e sinônimos'); var showF = state.fw === 'PICO' && (state.db === 'pubmed' || state.db === 'embase' || state.db === 'cinahl' || state.db === 'wos' || state.db === 'scopus'); $('sec-filters').hidden = !showF; if (showF) { renderFilters(); $('f-title').textContent = state.db === 'scopus' ? 'Filtros' : 'Filtros de desenho de estudo (S)'; $('f-hint').hidden = state.db === 'scopus'; } $('num-out').textContent = showF ? '4' : '3'; renderDb(); renderQuestion(); renderCards(); renderOutput(); }
+
+  /* ---------- eventos ---------- */
+  $('btn-example').addEventListener('click', function(){
+    var d = defaults(); state.frames[state.fw] = d.frames[state.fw]; state.filters = d.filters; state.fnot = {}; state.off = {}; state.mesh = {}; state.extra = {}; state.xon = {};
+    save(); renderFilters(); renderAll();
+  });
+  $('btn-clear').addEventListener('click', function(){
+    var vals = state.frames[state.fw].values;
+    Object.keys(vals).forEach(function(k){ vals[k] = ''; });
+    state.off = {}; state.mesh = {}; state.extra = {}; state.xon = {}; save(); renderAll();
+  });
+
+  renderFilters();
+  renderAll();
+})();
+</script>
+</body>
+</html>
